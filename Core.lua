@@ -21,6 +21,7 @@ TC.event:SetScript("OnEvent",function(_,event,arg)
         if arg == "Blizzard_PVEFrame" or arg == "Blizzard_WorldMap" then TC:AttachIntegration() end
     elseif TC.db then
         if event == "PLAYER_REGEN_ENABLED" then
+            TC:AttachIntegration()
             TC:Refresh()
         elseif event == "PLAYER_ENTERING_WORLD" then
             TC:AttachIntegration()
