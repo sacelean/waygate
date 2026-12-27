@@ -1,3 +1,13 @@
+## 0.1.9
+
+- Solo los continentes conservan las cabeceras nativas y los botones de expandir/contraer.
+- Las zonas se muestran como títulos sencillos, sin cabeceras ni botones de expansión.
+- Eliminada por completo la ventana emergente independiente y su módulo Lua.
+- Eliminado el botón de lanzamiento de la ventana JcE.
+- /wg, /waygate y /tp abren el mapa directamente en la pestaña Waygate.
+- El botón de opciones del mapa se sustituye por un filtro de destinos disponibles, sin abrir otra ventana.
+- Se mantienen favoritos, búsqueda, tooltips, reutilizaciones y el marco nativo del mapa.
+
 ## 0.1.8
 
 - Cabeceras de continentes con el estilo de los grupos de Misiones: fondo nativo, texto a la izquierda y controles de expansión + / - de Blizzard.
