@@ -49,7 +49,7 @@ function TC:InitializeUI()
     optCheck("Ocultar bloqueados","hideMissing",10,-6)
     optCheck("Tooltips","showTooltips",210,-6)
     optCheck("Botón en PvE","showPVEButton",10,-39)
-    optCheck("Botón en mapa","showMapButton",210,-39)
+    optCheck("Pestaña del mapa","showMapButton",210,-39)
     optCheck("Bloquear posición","locked",10,-72)
     local collapse=button(f,"Plegar todo",100,22,function()
         TC.db.collapseAll=not TC.db.collapseAll
@@ -196,6 +196,7 @@ function TC:Refresh()
     end
     self.content:SetHeight(math.max(1,#rows*31))
     self.scroll:SetVerticalScroll(math.min(initial,math.max(0,#rows*31-self.scroll:GetHeight())))
+    if self.RefreshMapPanel then self:RefreshMapPanel() end
 end
 function TC:AttachIntegration()
     if not self.db then return end
@@ -211,5 +212,6 @@ function TC:AttachIntegration()
         b:SetShown(self.db[key])
     end
     attach(PVEFrame,"showPVEButton","TP",-85)
-    attach(WorldMapFrame,"showMapButton","TP",-90)
+    if self.InitializeMapPanel then self:InitializeMapPanel() end
+    if self.SyncMapPanel then self:SyncMapPanel() end
 end
