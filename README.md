@@ -55,6 +55,49 @@ Waygate/
 └── Assets/    # originales gráficos y exportaciones
 ```
 
+## Desarrollo local y publicación
+
+Los scripts siguen el flujo de los otros addons del proyecto y se ejecutan desde cualquier directorio.
+
+```bash
+# Instalación local en macOS, con menú interactivo
+bash scripts/install-local.sh
+
+# Instalar en modo desarrollo (enlace simbólico)
+bash scripts/install-local.sh symlink
+
+# Instalar mediante copia
+bash scripts/install-local.sh copy
+
+# Mostrar ruta / desinstalar
+bash scripts/install-local.sh location
+bash scripts/install-local.sh uninstall
+
+# Crear ZIP listo para instalar
+bash scripts/build.sh
+
+# Validar paquete y notas sin conectar a ningún servicio
+bash scripts/publish.sh --check
+
+# Validar configuraciones y versiones compatibles sin publicar
+bash scripts/publish.sh --preflight
+
+# Publicar en CurseForge y Wago (requiere configuración)
+bash scripts/publish.sh
+
+# Publicar solo en un servicio
+bash scripts/publish.sh --only curseforge
+bash scripts/publish.sh --only wago
+```
+
+Por defecto el instalador detecta `/Applications/World of Warcraft/_retail_/Interface/AddOns` en macOS. Puedes establecer otra ruta con `WOW_RETAIL="/ruta/a/Interface/AddOns"`.
+
+`scripts/build.sh` empaqueta únicamente `Waygate.toc`, los Lua/XML declarados y las texturas necesarias en `Art/`; deja los originales de `Assets/` fuera del ZIP. Los archivos finales se guardan en `releases/`.
+
+Para publicar, copia `.env.example` a `.env` y configura `CF_API_KEY`, `CF_PROJECT_ID`, `WAGO_API_KEY` y `WAGO_PROJECT_ID`. El archivo `.env` está excluido de Git. Las notas de versión se obtienen de `CHANGELOG.md` y la versión de `Waygate.toc`. Para elegir un parche distinto del primer identificador de interfaz del TOC, configura `WOW_VERSION`.
+
+**No se ha realizado ninguna publicación en CurseForge ni Wago.** Primero deben configurarse los proyectos y verificarse el addon en WoW.
+
 ## Arte gráfico
 
 La identidad visual de Waygate utiliza un portal arcano azul, remates dorados y detalles violetas. El repositorio incluye el icono pequeño en `Assets/Waygate-Icon-32.png` y su textura TGA para el juego en `Art/WaygateIcon.tga`, además de vistas previas del banner, emblema y fondo en `Assets/*-preview.jpg`. Los originales de alta resolución se conservan en el paquete gráfico del proyecto y todavía no se han incorporado a GitHub.
