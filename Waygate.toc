@@ -1,0 +1,14 @@
+## Interface: 120105, 120107, 120200
+## Title: Waygate
+## Notes: Independent geographical teleport selector (continent / zone)
+## Notes-esES: Selector de teletransportes por continente y zona, independiente
+## Author: Independent community implementation
+## Version: 0.1.2
+## SavedVariables: WaygateDB, TeleportCompendiumDB
+## IconTexture: Interface\AddOns\Waygate\Art\WaygateIcon.tga
+## X-Category: Map
+## Retail: true
+
+Data.lua
+Core.lua
+UI.lua
