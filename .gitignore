@@ -1,1 +1,15 @@
 .DS_Store
+# Local configuration and tokens
+.env
+.env.*
+!.env.example
+
+# Release archives and build staging
+releases/
+*.zip
+
+# OS and tooling
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc

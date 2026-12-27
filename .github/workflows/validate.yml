@@ -1,0 +1,26 @@
+name: Validate Waygate package
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Shell syntax
+        run: bash -n scripts/package.sh scripts/build.sh scripts/install-local.sh scripts/publish.sh
+      - name: Build and verify
+        run: bash scripts/publish.sh --check
+      - name: Verify install in temporary game directory
+        shell: bash
+        run: |
+          set -euo pipefail
+          temp="$(mktemp -d)"
+          mkdir -p "$temp/World of Warcraft/_retail_/Interface/AddOns"
+          WOW_RETAIL="$temp/World of Warcraft/_retail_/Interface/AddOns" bash scripts/install-local.sh copy
+          test -f "$temp/World of Warcraft/_retail_/Interface/AddOns/Waygate/Waygate.toc"
+          test -f "$temp/World of Warcraft/_retail_/Interface/AddOns/Waygate/Art/WaygateIcon.tga"
+          rm -rf "$temp"
