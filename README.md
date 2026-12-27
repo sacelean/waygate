@@ -10,7 +10,8 @@ Waygate es un addon para **World of Warcraft Retail** que reúne accesos a telet
 - Favoritos y filtro para mostrar únicamente los favoritos.
 - Indicadores de disponibilidad, iconos, tooltips y reutilizaciones.
 - Accesos a hechizos de clase, objetos, juguetes y algunos portales de mazmorras.
-- Botones opcionales en las interfaces de JcE y mapa del mundo.
+- Botón opcional en JcE y pestaña propia dentro del panel lateral del mapa del mundo.
+- Cambio entre **Waygate** y **Misiones** desde el lateral del mapa, conservando el mapa visible.
 - Preferencias persistentes.
 
 ## Instalación
@@ -34,9 +35,15 @@ Los destinos se clasifican según los datos de mapa del juego, utilizando `C_Map
 
 El catálogo de destinos se declara en `Data.lua`. Para añadir un teletransporte, utiliza un identificador de hechizo, objeto o juguete y el identificador de su zona.
 
+## Panel integrado en el mapa
+
+Abre el mapa del mundo y pulsa el icono del portal azul que aparece a la derecha para abrir Waygate en el panel lateral. La pestaña de libro permite volver a la vista normal de misiones. El selector mantiene los filtros, el buscador y los favoritos. Los comandos `/wg` y `/tp` siguen abriendo la ventana flotante.
+
+La integración utiliza el panel lateral existente del mapa y no altera su tamaño manualmente. El cambio de pestaña se restringe fuera de combate para respetar las acciones protegidas de WoW.
+
 ## Estado del desarrollo
 
-**Versión: 0.1.2 — desarrollo inicial.**
+**Versión: 0.1.3 — desarrollo inicial.**
 
 - El catálogo es parcial y continuará ampliándose.
 - La compatibilidad con todas las variantes de cliente y las restricciones de combate deben probarse dentro del juego.
@@ -51,6 +58,7 @@ Waygate/
 ├── Core.lua
 ├── Data.lua
 ├── UI.lua
+├── MapPanel.lua # pestaña dentro del mapa
 ├── Art/       # recursos visuales utilizados por la interfaz
 └── Assets/    # originales gráficos y exportaciones
 ```
