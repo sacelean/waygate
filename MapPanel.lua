@@ -110,7 +110,11 @@ function WG:InitializeMapPanel()
     scroll.scrollBarTopY=2
     scroll.scrollBarBottomY=-4
     scroll:SetPoint("TOPLEFT",10,-82)
-    scroll:SetPoint("BOTTOMRIGHT",-20,10)
+    -- Occupy the panel's full inner width; the native scrollbar sits to
+    -- the RIGHT of the scroll viewport, in the 22px gap Blizzard reserves
+    -- outside the ornamented quest-log border.
+    -- Do not resize or move the outer panel or its BorderFrame.
+    scroll:SetPoint("BOTTOMRIGHT",0,10)
     -- Template offsets are read on OnLoad, prior to these assignments.
     if scroll.ScrollBar then
         scroll.ScrollBar:ClearAllPoints()
