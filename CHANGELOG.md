@@ -1,3 +1,12 @@
+## 0.1.8
+
+- Cabeceras de continentes con el estilo de los grupos de Misiones: fondo nativo, texto a la izquierda y controles de expansión + / - de Blizzard.
+- Las zonas se muestran como subgrupos con sangría y el mismo sistema de expansión.
+- Eliminados los caracteres que se veían como cuadrados en favoritos, opciones y marcadores de agrupación.
+- Los favoritos utilizan casillas de selección nativas del juego.
+- Grupo de piedras de hogar renombrado para evitar dos encabezados idénticos.
+- Se mantienen las dimensiones del panel y la barra de scroll exterior.
+
 ## 0.1.7
 
 - La barra de desplazamiento de Waygate ocupa toda la altura del panel, como en Misiones y Leyenda, y continúa fuera del marco.
