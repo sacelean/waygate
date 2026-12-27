@@ -1,3 +1,10 @@
+## 0.1.4
+
+- Waygate se incorpora como cuarta pestaña nativa del panel lateral del mapa, junto a Misiones, Eventos y Leyenda.
+- Eliminados los botones duplicados para cambiar entre Waygate y Misiones.
+- Los filtros geográficos, el buscador y los favoritos se muestran dentro de la pestaña Waygate.
+- Se conserva la ventana independiente mediante `/wg` y `/tp`.
+
 ## 0.1.3
 
 - Pestaña de Waygate integrada en el panel lateral del mapa del mundo.
