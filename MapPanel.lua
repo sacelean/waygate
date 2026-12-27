@@ -54,6 +54,14 @@ function WG:PositionMapTab()
     end
 end
 
+-- Attach Waygate only to Blizzard's map sidebar. No standalone frame,
+-- independent launcher, or extra PvE-window button is created.
+function WG:AttachIntegration()
+    if not self.db or InCombatLockdown() then return end
+    self:InitializeMapPanel()
+    self:SyncMapPanel()
+end
+
 function WG:InitializeMapPanel()
     if InCombatLockdown() or self.mapPanel or not WorldMapFrame or not WorldMapFrame.QuestLog then return end
     local map=WorldMapFrame
