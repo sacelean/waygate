@@ -1,3 +1,10 @@
+## 0.1.7
+
+- La barra de desplazamiento de Waygate ocupa toda la altura del panel, como en Misiones y Leyenda, y continúa fuera del marco.
+- Corregida la selección visual de la pestaña Waygate tras /reload y al abrir el mapa.
+- El portal solo queda resaltado cuando la vista activa es Waygate; Misiones, Eventos y Leyenda conservan su selección independiente.
+- Se mantiene el tamaño actual del marco y el contenido de Waygate.
+
 ## 0.1.6
 
 - La barra de desplazamiento de Waygate se sitúa fuera del borde ornamental, como en Leyenda del mapa.
