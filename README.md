@@ -1,16 +1,16 @@
 # Waygate
 
-Waygate es un addon para **World of Warcraft Retail** que reúne accesos a teletransportes en una ventana organizada por **continente y zona de destino**.
+Waygate es un addon para **World of Warcraft Retail** que reúne accesos a teletransportes en una **pestaña integrada en el mapa del mundo**, organizados por **continente y zona de destino**.
 
 ## Funcionalidades
 
 - Navegación geográfica: continente → zona.
 - Búsqueda por nombre de destino o teletransporte.
-- Continentes y zonas plegables.
+- Continentes plegables con las cabeceras nativas de Misiones; zonas como etiquetas de texto sin cabecera ni controles de expansión.
 - Favoritos y filtro para mostrar únicamente los favoritos.
 - Indicadores de disponibilidad, iconos, tooltips y reutilizaciones.
 - Accesos a hechizos de clase, objetos, juguetes y algunos portales de mazmorras.
-- Botón opcional en JcE y pestaña propia dentro del panel lateral del mapa del mundo.
+- Pestaña propia dentro del panel lateral del mapa del mundo, junto a Misiones, Eventos y Leyenda.
 - Cambio entre **Waygate** y **Misiones** desde el lateral del mapa, conservando el mapa visible.
 - Preferencias persistentes.
 
@@ -18,16 +18,18 @@ Waygate es un addon para **World of Warcraft Retail** que reúne accesos a telet
 
 1. Descarga el código desde GitHub y coloca la carpeta del addon con el nombre `Waygate` dentro de `World of Warcraft/_retail_/Interface/AddOns/`.
 2. Reinicia el juego o recarga la interfaz y actívalo desde la lista de addons.
-3. Usa `/wg` para abrir la ventana.
+3. Abre el mapa del mundo y pulsa la pestaña **Waygate**, o usa `/wg`.
 
 ## Comandos
 
 | Comando | Acción |
 | --- | --- |
-| `/wg`, `/waygate` | Abrir o cerrar Waygate |
-| `/tp` | Acceso rápido alternativo |
-| `/wg config` | Mostrar opciones |
-| `/wg reset` | Restablecer la posición |
+| `/wg`, `/waygate` | Abrir el mapa y seleccionar Waygate |
+| `/tp` | Acceso rápido a la pestaña Waygate |
+| `/wg config` | Mostrar los comandos disponibles en el chat |
+| `/wg disponibles` | Alternar el filtro de destinos disponibles |
+| `/wg tooltips` | Activar o desactivar las descripciones |
+| `/wg reset` | Desplegar nuevamente todos los continentes |
 
 ## Organización del catálogo
 
@@ -37,13 +39,13 @@ El catálogo de destinos se declara en `Data.lua`. Para añadir un teletransport
 
 ## Panel integrado en el mapa
 
-Abre el mapa del mundo y pulsa la pestaña **Waygate**, junto a **Misiones, Eventos y Leyenda** en la barra lateral derecha. Al seleccionar cualquiera de las pestañas de Blizzard, su contenido aparece automáticamente y Waygate deja de mostrarse. El panel Waygate utiliza el marco, el fondo, la barra de scroll y las cabeceras desplegables de estilo nativo del registro de misiones. El selector mantiene los filtros, el buscador y los favoritos. Los comandos `/wg` y `/tp` siguen abriendo la ventana flotante.
+Abre el mapa del mundo y pulsa la pestaña **Waygate**, junto a **Misiones, Eventos y Leyenda** en la barra lateral derecha. Al seleccionar cualquiera de las pestañas de Blizzard, su contenido aparece automáticamente y Waygate deja de mostrarse. El panel Waygate utiliza el marco, el fondo y la barra de scroll del registro de misiones. Solo los continentes utilizan las cabeceras desplegables nativas; las zonas son separadores de texto. El selector mantiene los filtros, el buscador y los favoritos. Los comandos `/wg` y `/tp` abren el mapa directamente en la pestaña Waygate. No existe una ventana flotante adicional.
 
 La integración utiliza las pestañas y el sistema de selección de paneles de Blizzard; no crea botones adicionales de navegación ni altera manualmente el tamaño del mapa. El cambio de pestaña se restringe fuera de combate para respetar las acciones protegidas de WoW.
 
 ## Estado del desarrollo
 
-**Versión: 0.1.8 — desarrollo inicial.**
+**Versión: 0.1.9 — desarrollo inicial.**
 
 - El catálogo es parcial y continuará ampliándose.
 - La compatibilidad con todas las variantes de cliente y las restricciones de combate deben probarse dentro del juego.
@@ -57,7 +59,6 @@ Waygate/
 ├── Waygate.toc
 ├── Core.lua
 ├── Data.lua
-├── UI.lua
 ├── MapPanel.lua # pestaña dentro del mapa
 ├── Art/       # recursos visuales utilizados por la interfaz
 └── Assets/    # originales gráficos y exportaciones
