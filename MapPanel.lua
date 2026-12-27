@@ -186,9 +186,7 @@ function WG:MakeMapRow(index)
     heading:SetHeight(25)
     local headingText = heading.ButtonText
     headingText:SetWordWrap(false)
-    heading.CollapseButton:SetScript("OnClick", function()
-        if heading:GetScript("OnClick") then heading:Click() end
-    end)
+    -- CollapseButtonTemplate propagates mouse clicks to the header.
 
     local action = CreateFrame("Button", nil, parent, "SecureActionButtonTemplate")
     action:SetHeight(29)
