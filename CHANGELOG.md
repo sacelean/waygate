@@ -1,3 +1,9 @@
+## 0.1.6
+
+- La barra de desplazamiento de Waygate se sitúa fuera del borde ornamental, como en Leyenda del mapa.
+- Se mantiene intacto el tamaño y la posición del marco lateral.
+- El contenido aprovecha el ancho interior y conserva los filtros, categorías y favoritos.
+
 ## 0.1.5
 
 - Marco de la pestaña Waygate adaptado al marco ornamental del registro de misiones de Blizzard.
