@@ -112,10 +112,12 @@ function WG:InitializeMapPanel()
     map:HookScript("OnShow", function() WG:SyncMapPanel() end)
     map:HookScript("OnHide", function()
         WG.mapTabSelected = false
-        panel:Hide()
+        if not InCombatLockdown() then panel:Hide() end
     end)
     questLog:HookScript("OnShow", function() WG:SyncMapPanel() end)
-    questLog:HookScript("OnHide", function() panel:Hide() end)
+    questLog:HookScript("OnHide", function()
+        if not InCombatLockdown() then panel:Hide() end
+    end)
     self:SyncMapPanel()
 end
 
