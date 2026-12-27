@@ -57,7 +57,7 @@ Waygate/
 
 ## Arte gráfico
 
-La identidad visual de Waygate utiliza un portal arcano azul, remates dorados y detalles violetas. El repositorio incluye por ahora el icono pequeño en `Assets/Waygate-Icon-32.png` y su textura TGA para el juego en `Art/WaygateIcon.tga`. El resto de los artes de alta resolución todavía debe incorporarse al repositorio.
+La identidad visual de Waygate utiliza un portal arcano azul, remates dorados y detalles violetas. El repositorio incluye el icono pequeño en `Assets/Waygate-Icon-32.png` y su textura TGA para el juego en `Art/WaygateIcon.tga`, además de vistas previas del banner, emblema y fondo en `Assets/*-preview.jpg`. Los originales de alta resolución se conservan en el paquete gráfico del proyecto y todavía no se han incorporado a GitHub.
 
 ## Desarrollo
 
