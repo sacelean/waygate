@@ -1,10 +1,10 @@
 ## Interface: 120105, 120107, 120200
 ## Title: Waygate
-## Notes: Independent geographical teleport selector (continent / zone)
-## Notes-esES: Selector de teletransportes por continente y zona, independiente
-## Author: Independent community implementation
+## Notes: Teleports grouped by continent and destination zone
+## Notes-esES: Teletransportes organizados por continente y zona de destino
+## Author: Waygate contributors
 ## Version: 0.1.2
-## SavedVariables: WaygateDB, TeleportCompendiumDB
+## SavedVariables: WaygateDB
 ## IconTexture: Interface\AddOns\Waygate\Art\WaygateIcon.tga
 ## X-Category: Map
 ## Retail: true
