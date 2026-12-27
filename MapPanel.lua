@@ -118,8 +118,11 @@ function WG:InitializeMapPanel()
     -- Template offsets are read on OnLoad, prior to these assignments.
     if scroll.ScrollBar then
         scroll.ScrollBar:ClearAllPoints()
-        scroll.ScrollBar:SetPoint("TOPLEFT",scroll,"TOPRIGHT",8,2)
-        scroll.ScrollBar:SetPoint("BOTTOMLEFT",scroll,"BOTTOMRIGHT",8,-4)
+        -- Match the full-height track of Blizzard's map-side tabs. The
+        -- scroll viewport begins below Waygate's search/filter controls,
+        -- but the scrollbar track spans the *entire* panel.
+        scroll.ScrollBar:SetPoint("TOPLEFT",panel,"TOPRIGHT",8,2)
+        scroll.ScrollBar:SetPoint("BOTTOMLEFT",panel,"BOTTOMRIGHT",8,-4)
     end
     local content=CreateFrame("Frame",nil,scroll)
     content:SetSize(260,1)
@@ -143,6 +146,15 @@ function WG:InitializeMapPanel()
         if native==tab then registered=true; break end
     end
     if not registered then table.insert(log.TabButtons,tab) end
+    -- Dynamically added tabs do not receive Blizzard's initial selection
+    -- pass if the quest page was already active before addon loading.
+    -- Explicitly start unselected and follow every native mode change.
+    tab:SetChecked(log.displayMode == self.mapMode)
+    hooksecurefunc(log, "SetDisplayMode", function(frame)
+        if WG.mapTab then
+            WG.mapTab:SetChecked(frame.displayMode == WG.mapMode)
+        end
+    end)
     panel:HookScript("OnShow",function() WG:RefreshMapPanel() end)
     hooksecurefunc(log,"ValidateTabs",function() WG:PositionMapTab() end)
     map:HookScript("OnShow",function() WG:SyncMapPanel() end)
@@ -159,6 +171,7 @@ function WG:SyncMapPanel()
         log:SetDisplayMode(QuestLogDisplayMode.Quests)
     end
     self.mapTab:SetShown(enabled and true or false)
+    self.mapTab:SetChecked(enabled and log.displayMode == self.mapMode)
     self:PositionMapTab()
     if enabled and log.displayMode==self.mapMode and self.mapPanel:IsShown() then
         self:RefreshMapPanel()
