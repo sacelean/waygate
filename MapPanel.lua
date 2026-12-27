@@ -1,7 +1,6 @@
 local _, WG = ...
 
--- Overlay the existing quest-log side panel. Blizzard still controls its
--- dimensions and the map layout; Waygate is only visible on its selected tab.
+-- Waygate is a native-style fourth page in Blizzard's world-map sidebar.
 local function label(parent, template, title)
     local f = parent:CreateFontString(nil, "OVERLAY", template or "GameFontNormalSmall")
     f:SetText(title or "")
@@ -102,8 +101,17 @@ function WG:InitializeMapPanel()
         WG:RefreshMapPanel()
     end)
     reset:SetPoint("LEFT",star,"RIGHT",4,0)
-    local options=smallButton(panel,"Opc.",43,function() WG:ToggleSettings() end)
-    options:SetPoint("TOPRIGHT",-14,-49)
+    local filter=smallButton(panel,"Dispon.",62,function()
+        WG.db.hideMissing=not WG.db.hideMissing
+        WG:RefreshMapPanel()
+    end)
+    filter:SetPoint("TOPRIGHT",-14,-49)
+    filter:SetScript("OnEnter",function(self)
+        GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
+        GameTooltip:SetText(WG.db.hideMissing and "Mostrar también destinos no disponibles" or "Mostrar solo destinos disponibles")
+        GameTooltip:Show()
+    end)
+    filter:SetScript("OnLeave",function() GameTooltip:Hide() end)
     -- The same native ScrollFrameTemplate used by MapLegendFrame.xml.
     local scroll=CreateFrame("ScrollFrame","WaygateWorldMapScroll",panel,"ScrollFrameTemplate")
     scroll.scrollBarX=8
@@ -166,7 +174,7 @@ end
 function WG:SyncMapPanel()
     if InCombatLockdown() or not self.mapPanel or not WorldMapFrame then return end
     local log=WorldMapFrame.QuestLog
-    local enabled=self.db and self.db.showMapButton~=false
+    local enabled=self.db ~= nil
     if not enabled and log.displayMode==self.mapMode then
         log:SetDisplayMode(QuestLogDisplayMode.Quests)
     end
@@ -186,7 +194,10 @@ function WG:MakeMapRow(index)
     heading:SetHeight(25)
     local headingText = heading.ButtonText
     headingText:SetWordWrap(false)
-    -- CollapseButtonTemplate propagates mouse clicks to the header.
+    -- Zone rows are simple labels: only continents use native collapsible headers.
+    local zoneLabel = label(parent, "GameFontHighlightSmall")
+    zoneLabel:SetJustifyH("LEFT")
+    zoneLabel:SetWordWrap(false)
 
     local action = CreateFrame("Button", nil, parent, "SecureActionButtonTemplate")
     action:SetHeight(29)
@@ -226,7 +237,7 @@ function WG:MakeMapRow(index)
         GameTooltip:Show()
     end)
     action:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    local row = {heading=heading,headingText=headingText,action=action,image=image,text=text,cd=cd,favorite=favorite}
+    local row = {heading=heading,headingText=headingText,zoneLabel=zoneLabel,action=action,image=image,text=text,cd=cd,favorite=favorite}
     self.mapRows[index]=row
     return row
 end
@@ -266,17 +277,14 @@ function WG:RefreshMapPanel()
         if query ~= "" or (not self.db.collapseAll and not self.db.collapsed[ck]) then
             table.sort(continent.zoneNames)
             for _,zone in ipairs(continent.zoneNames) do
-                local zk="z:"..continent.name..":"..zone
-                table.insert(rows,{kind="zone",key=zk,text=zone})
-                if query ~= "" or not self.db.collapsed[zk] then
-                    table.sort(continent.zones[zone],function(a,b)
-                        local aFav = self.db.favorites[a.key] and 1 or 0
-                        local bFav = self.db.favorites[b.key] and 1 or 0
-                        if aFav ~= bFav then return aFav > bFav end
-                        return self:Name(a) < self:Name(b)
-                    end)
-                    for _,e in ipairs(continent.zones[zone]) do table.insert(rows,{kind="teleport",entry=e}) end
-                end
+                table.insert(rows,{kind="zone",text=zone})
+                table.sort(continent.zones[zone],function(a,b)
+                    local aFav = self.db.favorites[a.key] and 1 or 0
+                    local bFav = self.db.favorites[b.key] and 1 or 0
+                    if aFav ~= bFav then return aFav > bFav end
+                    return self:Name(a) < self:Name(b)
+                end)
+                for _,e in ipairs(continent.zones[zone]) do table.insert(rows,{kind="teleport",entry=e}) end
             end
         end
     end
@@ -284,7 +292,7 @@ function WG:RefreshMapPanel()
     local oldScroll = scroll:GetVerticalScroll()
     for index,data in ipairs(rows) do
         local w = self.mapRows[index] or self:MakeMapRow(index)
-        w.heading:Hide(); w.action:Hide(); w.favorite:Hide()
+        w.heading:Hide(); w.zoneLabel:Hide(); w.action:Hide(); w.favorite:Hide()
         local y = -(index-1)*30
         if data.kind == "teleport" then
             local e=data.entry
@@ -315,36 +323,33 @@ function WG:RefreshMapPanel()
                 w.cd:Clear()
             end
             w.action:Show(); w.favorite:Show()
+        elseif data.kind == "zone" or data.kind == "empty" then
+            w.zoneLabel:ClearAllPoints()
+            w.zoneLabel:SetPoint("TOPLEFT",self.mapContent,"TOPLEFT",data.kind=="zone" and 17 or 10,y-7)
+            w.zoneLabel:SetWidth(width-(data.kind=="zone" and 24 or 16))
+            w.zoneLabel:SetText(data.text)
+            w.zoneLabel:SetTextColor(0.78,0.76,0.71)
+            w.zoneLabel:Show()
         else
+            -- Only continent rows use the Blizzard quest-group header.
             w.heading:ClearAllPoints()
-            w.heading:SetPoint("TOPLEFT",self.mapContent,"TOPLEFT",data.kind=="zone" and 8 or 0,y)
-            w.heading:SetWidth(width-(data.kind=="zone" and 8 or 0))
-            local collapsed=data.key and self.db.collapsed[data.key]
-            if query ~= "" then collapsed = false end
+            w.heading:SetPoint("TOPLEFT",self.mapContent,"TOPLEFT",0,y)
+            w.heading:SetWidth(width)
             w.heading:SetHeight(25)
             w.heading:SetText(data.text)
-            w.heading.CollapseButton:SetShown(data.key ~= nil)
-            if data.key then
-                w.heading.CollapseButton:UpdateCollapsedState(collapsed and true or false)
-            end
-            if data.kind == "continent" then
-                w.heading:SetNormalFontObject("Game15Font_Shadow")
-                w.headingText:SetTextColor(0.90, 0.84, 0.72)
-            else
-                w.heading:SetNormalFontObject("GameFontNormalSmall")
-                w.headingText:SetTextColor(0.78, 0.76, 0.71)
-            end
+            w.heading:SetNormalFontObject("Game15Font_Shadow")
+            w.headingText:SetTextColor(0.90,0.84,0.72)
+            w.heading.CollapseButton:Show()
+            w.heading.CollapseButton:UpdateCollapsedState(query=="" and self.db.collapsed[data.key] and true or false)
             w.heading:SetScript("OnClick",function()
-                if data.key then
-                    WG.db.collapsed[data.key] = not WG.db.collapsed[data.key] or nil
-                    WG:RefreshMapPanel()
-                end
+                WG.db.collapsed[data.key]=not WG.db.collapsed[data.key] or nil
+                WG:RefreshMapPanel()
             end)
             w.heading:Show()
         end
     end
     for n=#rows+1,#self.mapRows do
-        local w=self.mapRows[n]; w.heading:Hide(); w.action:Hide(); w.favorite:Hide()
+        local w=self.mapRows[n]; w.heading:Hide(); w.zoneLabel:Hide(); w.action:Hide(); w.favorite:Hide()
     end
     self.mapContent:SetHeight(math.max(1,#rows*30))
     scroll:SetVerticalScroll(math.min(oldScroll,math.max(0,#rows*30-scroll:GetHeight())))
