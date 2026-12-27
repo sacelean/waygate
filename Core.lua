@@ -50,7 +50,7 @@ function TC:MapInfo(id)
     return C_Map.GetMapInfo(id)
 end
 function TC:Location(e)
-    if e.home or not e.zone then return "~", "Hogar / destino variable", "Hogar / destino variable" end
+    if e.home or not e.zone then return "~", "Otros destinos", "Piedras de hogar" end
     local info = self:MapInfo(e.zone)
     local zoneName = (info and info.name) or ("Mapa "..e.zone)
     local curr, continent = info, nil
