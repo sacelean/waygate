@@ -1,3 +1,11 @@
+## 0.1.3
+
+- Pestaña de Waygate integrada en el panel lateral del mapa del mundo.
+- Pestaña para regresar a las misiones sin cerrar el mapa.
+- Buscador, favoritos y agrupación por continente y zona dentro del panel.
+- Reutilizaciones, tooltips y acciones de teletransporte desde el mapa.
+- La ventana independiente sigue disponible mediante `/wg` y `/tp`.
+
 ## 0.1.2
 
 - Ventana de teletransportes organizada por continente y zona de destino.
