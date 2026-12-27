@@ -2,9 +2,6 @@ local name, TC = ...
 TC.db = nil
 local defaults = { favorites={}, collapsed={}, hideMissing=false, showTooltips=true, showPVEButton=true, showMapButton=true, locked=false, pos=nil, scale=1 }
 local function startup()
-    if WaygateDB == nil and TeleportCompendiumDB ~= nil then
-        WaygateDB = TeleportCompendiumDB -- migrate saved preferences from the previous name
-    end
     WaygateDB = WaygateDB or {}
     TC.db = WaygateDB
     for k,v in pairs(defaults) do if TC.db[k] == nil then TC.db[k] = type(v)=="table" and {} or v end end
