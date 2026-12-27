@@ -91,7 +91,7 @@ function WG:InitializeMapPanel()
     end)
     search:SetScript("OnEscapePressed",function(box) box:ClearFocus() end)
     self.mapSearch=search
-    local star=smallButton(panel,"★ Favoritos",112,function()
+    local star=smallButton(panel,"Favoritos",112,function()
         WG.mapFavoritesOnly=not WG.mapFavoritesOnly
         WG:RefreshMapPanel()
     end)
@@ -102,7 +102,7 @@ function WG:InitializeMapPanel()
         WG:RefreshMapPanel()
     end)
     reset:SetPoint("LEFT",star,"RIGHT",4,0)
-    local options=smallButton(panel,"⚙",30,function() WG:ToggleSettings() end)
+    local options=smallButton(panel,"Opc.",43,function() WG:ToggleSettings() end)
     options:SetPoint("TOPRIGHT",-14,-49)
     -- The same native ScrollFrameTemplate used by MapLegendFrame.xml.
     local scroll=CreateFrame("ScrollFrame","WaygateWorldMapScroll",panel,"ScrollFrameTemplate")
@@ -180,12 +180,15 @@ end
 
 function WG:MakeMapRow(index)
     local parent = self.mapContent
-    local heading = CreateFrame("Button", nil, parent)
-    heading:SetHeight(29)
-    local headingText = label(heading, "Game12Font")
-    headingText:SetPoint("LEFT", 5, 0)
-    headingText:SetPoint("RIGHT", -5, 0)
-    headingText:SetJustifyH("LEFT")
+    -- Blizzard's quest-header visual template supplies the same dark
+    -- header background and right-aligned +/- collapse control as Misiones.
+    local heading = CreateFrame("Button", nil, parent, "ListHeaderVisualTemplate")
+    heading:SetHeight(25)
+    local headingText = heading.ButtonText
+    headingText:SetWordWrap(false)
+    heading.CollapseButton:SetScript("OnClick", function()
+        if heading:GetScript("OnClick") then heading:Click() end
+    end)
 
     local action = CreateFrame("Button", nil, parent, "SecureActionButtonTemplate")
     action:SetHeight(29)
@@ -201,15 +204,20 @@ function WG:MakeMapRow(index)
     local cd = CreateFrame("Cooldown", nil, action, "CooldownFrameTemplate")
     cd:SetAllPoints(image)
     cd:SetDrawEdge(false)
-    local favorite = CreateFrame("Button", nil, parent)
-    favorite:SetSize(28, 29)
-    local symbol = label(favorite, "GameFontNormalLarge")
-    symbol:SetPoint("CENTER")
+    -- A native checkbox avoids the unsupported star glyph in WoW fonts.
+    local favorite = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
+    favorite:SetSize(23, 23)
     favorite:SetScript("OnClick", function(b)
         if InCombatLockdown() or not b.entry then return end
-        WG.db.favorites[b.entry.key] = not WG.db.favorites[b.entry.key] or nil
+        WG.db.favorites[b.entry.key] = b:GetChecked() and true or nil
         WG:RefreshMapPanel()
     end)
+    favorite:SetScript("OnEnter", function(b)
+        GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
+        GameTooltip:SetText("Añadir o quitar de favoritos")
+        GameTooltip:Show()
+    end)
+    favorite:SetScript("OnLeave", function() GameTooltip:Hide() end)
     action:SetScript("OnEnter", function(b)
         if not WG.db.showTooltips or not b.entry then return end
         GameTooltip:SetOwner(b, "ANCHOR_LEFT")
@@ -220,7 +228,7 @@ function WG:MakeMapRow(index)
         GameTooltip:Show()
     end)
     action:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    local row = {heading=heading,headingText=headingText,action=action,image=image,text=text,cd=cd,favorite=favorite,symbol=symbol}
+    local row = {heading=heading,headingText=headingText,action=action,image=image,text=text,cd=cd,favorite=favorite}
     self.mapRows[index]=row
     return row
 end
@@ -286,7 +294,7 @@ function WG:RefreshMapPanel()
             w.action:SetPoint("TOPLEFT",self.mapContent,"TOPLEFT",10,y)
             w.action:SetWidth(width-43)
             w.favorite:ClearAllPoints()
-            w.favorite:SetPoint("TOPRIGHT",self.mapContent,"TOPRIGHT",-4,y)
+            w.favorite:SetPoint("TOPRIGHT",self.mapContent,"TOPRIGHT",-4,y-3)
             w.action:SetAttribute("type",e.spell and "spell" or "item")
             if e.spell then
                 w.action:SetAttribute("spell",e.spell)
@@ -301,7 +309,7 @@ function WG:RefreshMapPanel()
             w.image:SetDesaturated(not available)
             w.text:SetText(self:Name(e))
             w.text:SetTextColor(available and 1 or .55, available and .85 or .55, available and .25 or .55)
-            w.symbol:SetText(self.db.favorites[e.key] and "★" or "☆")
+            w.favorite:SetChecked(self.db.favorites[e.key] and true or false)
             local start,duration,rate=self:Cooldown(e)
             if type(start)=="number" and type(duration)=="number" and duration>1 then
                 w.cd:SetCooldown(start,duration,rate or 1)
@@ -314,8 +322,20 @@ function WG:RefreshMapPanel()
             w.heading:SetPoint("TOPLEFT",self.mapContent,"TOPLEFT",data.kind=="zone" and 8 or 0,y)
             w.heading:SetWidth(width-(data.kind=="zone" and 8 or 0))
             local collapsed=data.key and self.db.collapsed[data.key]
-            local prefix=(data.kind=="continent" or data.kind=="zone") and (collapsed and "▸ " or "▾ ") or ""
-            w.headingText:SetText(prefix..data.text)
+            if query ~= "" then collapsed = false end
+            w.heading:SetHeight(25)
+            w.heading:SetText(data.text)
+            w.heading.CollapseButton:SetShown(data.key ~= nil)
+            if data.key then
+                w.heading.CollapseButton:UpdateCollapsedState(collapsed and true or false)
+            end
+            if data.kind == "continent" then
+                w.heading:SetNormalFontObject("Game15Font_Shadow")
+                w.headingText:SetTextColor(0.90, 0.84, 0.72)
+            else
+                w.heading:SetNormalFontObject("GameFontNormalSmall")
+                w.headingText:SetTextColor(0.78, 0.76, 0.71)
+            end
             w.heading:SetScript("OnClick",function()
                 if data.key then
                     WG.db.collapsed[data.key] = not WG.db.collapsed[data.key] or nil
