@@ -1,51 +1,64 @@
-# Waygate 0.1.2 (independent implementation)
+# Waygate
 
-> **Repository upload status:** The Lua source and TOC have been published. The binary PNG/TGA artwork from the Waygate 0.1.2 ZIP is not yet committed. Until `Art/WaygateIcon.tga` is added, the addon-list icon referenced in the TOC will be missing. To add the artwork, extract `Waygate-0.1.2.zip` and upload both `Assets/` and `Art/` to the root of this repository.
+Waygate es un addon para **World of Warcraft Retail** que reúne accesos a teletransportes en una ventana organizada por **continente y zona de destino**.
 
-**Installation:** Copy the `Waygate` folder into `World of Warcraft/_retail_/Interface/AddOns/`, restart or reload UI and enable it.
+## Funcionalidades
 
-## Commands
-- `/wg` or `/tp` — toggle selector.
-- `/wg config` — open options.
-- `/wg reset` — reset window position.
+- Navegación geográfica: continente → zona.
+- Búsqueda por nombre de destino o teletransporte.
+- Continentes y zonas plegables.
+- Favoritos y filtro para mostrar únicamente los favoritos.
+- Indicadores de disponibilidad, iconos, tooltips y reutilizaciones.
+- Accesos a hechizos de clase, objetos, juguetes y algunos portales de mazmorras.
+- Botones opcionales en las interfaces de JcE y mapa del mundo.
+- Preferencias persistentes.
 
-## Features
-- 2-level geographical grouping: continent > map zone, via Blizzard `C_Map` map hierarchy.
-- Localized map and spell names using the WoW client locale.
-- Search across continent, zone, and teleport names.
-- Favourites (star) and favourites-only filter.
-- Collapse/expand continents and zones; hide missing teleports.
-- Secure spell/item buttons, tooltips, cooldown icons, persistent settings.
-- Optional launcher buttons in PvE and world-map frames.
-- Starter dataset of selected Mythic+, mage, class, hearthstone, and toy teleports.
+## Instalación
 
-## Limitations
-This is a **starter release**, not a feature-complete drop-in clone. The catalogue
-is intentionally limited: it currently contains only six Mythic+ dungeon portal entries and
-lacks many expansion/race/profession-specific teleports. It also has not been tested
-inside the WoW client. Some toys may need their secure item action adjusted
-in future patches; WoW combat lockdown restricts changing protected buttons.
-Dynamic Hearthstone destinations are grouped under a special 'Home' section.
+1. Descarga el código desde GitHub y coloca la carpeta del addon con el nombre `Waygate` dentro de `World of Warcraft/_retail_/Interface/AddOns/`.
+2. Reinicia el juego o recarga la interfaz y actívalo desde la lista de addons.
+3. Usa `/wg` para abrir la ventana.
 
-## Copyright and provenance
-Created from scratch as an independent add-on. The proprietary Enhance QoL
-source code and its proprietary teleport database are NOT included or copied.
-Spell and item IDs here are factual public game identifiers. Do not copy code
-from Enhance QoL without written authorization from its copyright holder.
+## Comandos
 
-## Upgrade from TeleportCompendium
-Delete the old `TeleportCompendium` folder after installing `Waygate` to prevent duplicate windows and `/tp` conflicts. Previous settings are migrated from `TeleportCompendiumDB` when available. They are not deleted.
+| Comando | Acción |
+| --- | --- |
+| `/wg`, `/waygate` | Abrir o cerrar Waygate |
+| `/tp` | Acceso rápido alternativo |
+| `/wg config` | Mostrar opciones |
+| `/wg reset` | Restablecer la posición |
 
-## Artwork
-`Art/WaygateIcon.tga` is a runtime icon; PNG files in `Art/` are branding assets and do not need to be loaded as WoW textures.
+## Organización del catálogo
 
-## Project assets
-The editable/source artwork collection lives in `Assets/`.
-- `Waygate-Banner.png`: banner and project branding.
-- `Waygate-Emblem.png`: decorative emblem.
-- `Waygate-Background.png`: UI illustration.
-- `Waygate-Icon-Master.png`: high-resolution simplified icon on transparent background.
-- `Waygate-Icon-32.png`, `-64.png`, `-128.png`, `-256.png`: scaled icon exports.
-- `Art/WaygateIcon.tga`: in-game addon-list icon (64x64), referenced by `Waygate.toc`.
+Los destinos se clasifican según los datos de mapa del juego, utilizando `C_Map`, `UiMapID` y los nombres localizados del cliente. El objetivo es que el usuario encuentre cada destino según el lugar al que llega.
 
-The graphical assets are original creations for Waygate, distinct from the original module.
+El catálogo de destinos se declara en `Data.lua`. Para añadir un teletransporte, utiliza un identificador de hechizo, objeto o juguete y el identificador de su zona.
+
+## Estado del desarrollo
+
+**Versión: 0.1.2 — desarrollo inicial.**
+
+- El catálogo es parcial y continuará ampliándose.
+- La compatibilidad con todas las variantes de cliente y las restricciones de combate deben probarse dentro del juego.
+- Algunas acciones sobre juguetes y objetos pueden requerir ajustes de la API de WoW.
+- Los destinos variables, como la piedra de hogar, se muestran en una sección específica.
+
+## Estructura
+
+```text
+Waygate/
+├── Waygate.toc
+├── Core.lua
+├── Data.lua
+├── UI.lua
+├── Art/       # recursos visuales utilizados por la interfaz
+└── Assets/    # originales gráficos y exportaciones
+```
+
+## Arte gráfico
+
+La identidad visual de Waygate utiliza un portal arcano azul, remates dorados y detalles violetas. Los assets incluyen el banner, el emblema, una ilustración de interfaz y un icono simplificado para dimensiones pequeñas.
+
+## Desarrollo
+
+El código y el catálogo están preparados para evolucionar mediante contribuciones, revisiones y pruebas en el cliente de World of Warcraft.
