@@ -43,7 +43,7 @@ La integración utiliza las pestañas y el sistema de selección de paneles de B
 
 ## Estado del desarrollo
 
-**Versión: 0.1.6 — desarrollo inicial.**
+**Versión: 0.1.7 — desarrollo inicial.**
 
 - El catálogo es parcial y continuará ampliándose.
 - La compatibilidad con todas las variantes de cliente y las restricciones de combate deben probarse dentro del juego.
