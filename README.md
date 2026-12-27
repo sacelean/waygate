@@ -1,5 +1,7 @@
 # Waygate 0.1.2 (independent implementation)
 
+> **Repository upload status:** The Lua source and TOC have been published. The binary PNG/TGA artwork from the Waygate 0.1.2 ZIP is not yet committed. Until `Art/WaygateIcon.tga` is added, the addon-list icon referenced in the TOC will be missing. To add the artwork, extract `Waygate-0.1.2.zip` and upload both `Assets/` and `Art/` to the root of this repository.
+
 **Installation:** Copy the `Waygate` folder into `World of Warcraft/_retail_/Interface/AddOns/`, restart or reload UI and enable it.
 
 ## Commands
