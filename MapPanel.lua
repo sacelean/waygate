@@ -9,9 +9,12 @@ local function label(parent, template, title)
 end
 
 local function smallButton(parent, title, width, onClick)
-    local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    local b = CreateFrame("Button", nil, parent)
     b:SetSize(width, 22)
-    b:SetText(title)
+    local caption = b:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+    caption:SetPoint("CENTER")
+    caption:SetText(title)
+    b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
     b:SetScript("OnClick", onClick)
     return b
 end
@@ -59,23 +62,27 @@ function WG:InitializeMapPanel()
     if not (log.ContentsAnchor and log.TabButtons and log.ContentFrames and log.SetDisplayMode) then return end
     self.mapMode=nextMode(log)
 
-    local panel=CreateFrame("Frame","WaygateWorldMapPanel",log,"BackdropTemplate")
+    -- Reuse the same ornament, background, and spacing as Map Legend.
+    local panel=CreateFrame("Frame","WaygateWorldMapPanel",log)
     panel.displayMode=self.mapMode
-    panel:SetPoint("TOPLEFT",log.ContentsAnchor,"TOPLEFT",0,0)
+    panel:SetPoint("TOPLEFT",log.ContentsAnchor,"TOPLEFT",0,-29)
     panel:SetPoint("BOTTOMRIGHT",log.ContentsAnchor,"BOTTOMRIGHT",-22,0)
-    panel:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8"})
-    panel:SetBackdropColor(0.035,0.035,0.04,0.98)
+    local background=panel:CreateTexture(nil,"BACKGROUND")
+    background:SetAtlas("QuestLog-main-background")
+    background:SetAllPoints(panel)
+    local border=CreateFrame("Frame",nil,panel,"QuestLogBorderFrameTemplate")
+    self.mapBorder=border
     panel:EnableMouse(true)
     panel:Hide()
     self.mapPanel=panel
     self.mapRows={}
     table.insert(log.ContentFrames,panel)
 
-    local title=label(panel,"GameFontNormal","Waygate")
-    title:SetPoint("TOP",0,-12)
+    local title=label(panel,"Game15Font_Shadow","Waygate")
+    title:SetPoint("BOTTOM",border,"TOP",-1,3)
     local search=CreateFrame("EditBox",nil,panel,"SearchBoxTemplate")
-    search:SetPoint("TOPLEFT",14,-35)
-    search:SetPoint("TOPRIGHT",-14,-35)
+    search:SetPoint("TOPLEFT",14,-17)
+    search:SetPoint("TOPRIGHT",-16,-17)
     search:SetHeight(22)
     search:SetAutoFocus(false)
     search:SetScript("OnTextChanged",function(box,user)
@@ -88,7 +95,7 @@ function WG:InitializeMapPanel()
         WG.mapFavoritesOnly=not WG.mapFavoritesOnly
         WG:RefreshMapPanel()
     end)
-    star:SetPoint("TOPLEFT",12,-67)
+    star:SetPoint("TOPLEFT",12,-49)
     local reset=smallButton(panel,"Todos",64,function()
         WG.mapFavoritesOnly=false
         WG.mapSearch:SetText("")
@@ -96,10 +103,20 @@ function WG:InitializeMapPanel()
     end)
     reset:SetPoint("LEFT",star,"RIGHT",4,0)
     local options=smallButton(panel,"⚙",30,function() WG:ToggleSettings() end)
-    options:SetPoint("TOPRIGHT",-12,-67)
-    local scroll=CreateFrame("ScrollFrame","WaygateWorldMapScroll",panel,"UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT",9,-99)
-    scroll:SetPoint("BOTTOMRIGHT",-28,12)
+    options:SetPoint("TOPRIGHT",-14,-49)
+    -- The same native ScrollFrameTemplate used by MapLegendFrame.xml.
+    local scroll=CreateFrame("ScrollFrame","WaygateWorldMapScroll",panel,"ScrollFrameTemplate")
+    scroll.scrollBarX=8
+    scroll.scrollBarTopY=2
+    scroll.scrollBarBottomY=-4
+    scroll:SetPoint("TOPLEFT",10,-82)
+    scroll:SetPoint("BOTTOMRIGHT",-20,10)
+    -- Template offsets are read on OnLoad, prior to these assignments.
+    if scroll.ScrollBar then
+        scroll.ScrollBar:ClearAllPoints()
+        scroll.ScrollBar:SetPoint("TOPLEFT",scroll,"TOPRIGHT",8,2)
+        scroll.ScrollBar:SetPoint("BOTTOMLEFT",scroll,"BOTTOMRIGHT",8,-4)
+    end
     local content=CreateFrame("Frame",nil,scroll)
     content:SetSize(260,1)
     scroll:SetScrollChild(content)
@@ -148,10 +165,7 @@ function WG:MakeMapRow(index)
     local parent = self.mapContent
     local heading = CreateFrame("Button", nil, parent)
     heading:SetHeight(29)
-    local bar = heading:CreateTexture(nil, "BACKGROUND")
-    bar:SetAllPoints()
-    bar:SetColorTexture(0.19, 0.16, 0.11, 0.65)
-    local headingText = label(heading, "GameFontNormalSmall")
+    local headingText = label(heading, "Game12Font")
     headingText:SetPoint("LEFT", 5, 0)
     headingText:SetPoint("RIGHT", -5, 0)
     headingText:SetJustifyH("LEFT")
@@ -199,7 +213,7 @@ function WG:RefreshMapPanel()
     if InCombatLockdown() then self.mapNeedsRefresh = true; return end
     self.mapNeedsRefresh = false
     local scroll = self.mapScroll
-    local width = math.max(210, math.floor(scroll:GetWidth() - 3))
+    local width = math.max(210, math.floor(scroll:GetWidth() - 12))
     self.mapContent:SetWidth(width)
     local query = (self.mapSearch:GetText() or ""):lower():match("^%s*(.-)%s*$")
     local continents, byContinent = {}, {}
