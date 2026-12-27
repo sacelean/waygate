@@ -45,7 +45,7 @@ copy_package() {
     local dest=$1 file
     mkdir -p "$dest"
     for file in "${FILES[@]}"; do
-        mkdir -p "$dest/${file%/*}" 2>/dev/null || true
+        if [[ "$file" == */* ]]; then mkdir -p "$dest/${file%/*}"; fi
         cp -p "$SOURCE_DIR/$file" "$dest/$file"
     done
 }
