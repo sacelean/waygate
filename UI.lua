@@ -57,7 +57,7 @@ function TC:InitializeUI()
         TC:Refresh()
     end)
     collapse:SetPoint("TOPLEFT",25,-85)
-    local favorites=button(f,"★ Favoritos",105,22,function()
+    local favorites=button(f,"Favoritos",105,22,function()
         TC.favoritesOnly=not TC.favoritesOnly; TC:Refresh()
     end)
     favorites:SetPoint("LEFT",collapse,"RIGHT",7,0)
@@ -68,7 +68,7 @@ function TC:InitializeUI()
     local content=CreateFrame("Frame",nil,self.scroll); self.content=content
     content:SetSize(447,1); self.scroll:SetScrollChild(content)
     local hint=txt(f,11,"GameFontDisableSmall"); hint:SetPoint("BOTTOMLEFT",25,17)
-    hint:SetText("Clic para teleportar · ★ para favoritos · /tp para abrir")
+    hint:SetText("Clic para teleportar - marcar favoritos - /tp para abrir")
     self.widgets={}
     f:Hide()
 end
@@ -92,12 +92,11 @@ function TC:MakeWidget(index)
     local icon=action:CreateTexture(nil,"ARTWORK"); icon:SetSize(24,24); icon:SetPoint("LEFT",5,0)
     local name=txt(action,12,"GameFontHighlight"); name:SetPoint("LEFT",icon,"RIGHT",7,0); name:SetWidth(286); name:SetJustifyH("LEFT"); name:SetWordWrap(false)
     local cd=CreateFrame("Cooldown",nil,action,"CooldownFrameTemplate"); cd:SetAllPoints(icon); cd:SetDrawEdge(false)
-    local star=CreateFrame("Button",nil,root)
-    star:SetSize(32,29)
-    local starLabel=txt(star,18,"GameFontNormalLarge"); starLabel:SetPoint("CENTER")
+    local star=CreateFrame("CheckButton",nil,root,"UICheckButtonTemplate")
+    star:SetSize(25,25)
     star:SetScript("OnClick",function(b)
         local e=b.entry; if not e then return end
-        TC.db.favorites[e.key]=not TC.db.favorites[e.key] or nil
+        TC.db.favorites[e.key]=b:GetChecked() and true or nil
         TC:Refresh()
     end)
     action:SetScript("OnEnter",function(b)
@@ -111,7 +110,7 @@ function TC:MakeWidget(index)
         GameTooltip:Show()
     end)
     action:SetScript("OnLeave",function() GameTooltip:Hide() end)
-    local w={group=group,heading=heading,action=action,icon=icon,label=name,star=star,starLabel=starLabel,cd=cd}
+    local w={group=group,heading=heading,action=action,icon=icon,label=name,star=star,cd=cd}
     self.widgets[index]=w
     return w
 end
@@ -174,7 +173,7 @@ function TC:Refresh()
             w.icon:SetDesaturated(not available)
             w.label:SetText(self:Name(e))
             w.label:SetTextColor(available and 1 or 0.53,available and 1 or 0.53,available and 1 or 0.53)
-            w.starLabel:SetText(self.db.favorites[e.key] and "★" or "☆")
+            w.star:SetChecked(self.db.favorites[e.key] and true or false)
             local start,duration,modRate=self:Cooldown(e)
             if type(start)=="number" and type(duration)=="number" and duration>1 then
                 w.cd:SetCooldown(start,duration,modRate or 1)
@@ -182,7 +181,7 @@ function TC:Refresh()
             w.action:Show(); w.star:Show()
         else
             w.group:ClearAllPoints(); w.group:SetPoint("TOPLEFT",self.content,"TOPLEFT",row.type=="zone" and 10 or 0,y)
-            w.heading:SetText((row.type=="continent" and "▸  " or row.type=="zone" and "  ·  " or "")..row.label)
+            w.heading:SetText((row.type=="continent" and (self.db.collapsed[row.key] and "+ " or "- ") or row.type=="zone" and (self.db.collapsed[row.key] and "  + " or "  - ") or "")..row.label)
             if row.type=="zone" then w.heading:SetTextColor(0.77,0.84,0.95)
             else w.heading:SetTextColor(1,0.82,0.2) end
             w.group:SetScript("OnClick",function()
