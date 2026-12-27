@@ -1,3 +1,11 @@
+## 0.1.5
+
+- Marco de la pestaña Waygate adaptado al marco ornamental del registro de misiones de Blizzard.
+- Barra de desplazamiento nativa, con el mismo estilo que Leyenda del mapa.
+- Fondo y tipografía del panel integrados con la interfaz del mapa.
+- Controles de filtro menos intrusivos y cabeceras sin recuadros sólidos.
+- Se conservan las pestañas Misiones, Eventos y Leyenda, y las opciones de Waygate.
+
 ## 0.1.4
 
 - Waygate se incorpora como cuarta pestaña nativa del panel lateral del mapa, junto a Misiones, Eventos y Leyenda.
