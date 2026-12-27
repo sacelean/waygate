@@ -7,7 +7,7 @@ readonly TOC_FILE="$SOURCE_DIR/Waygate.toc"
 fail() { printf 'Error: %s\n' "$*" >&2; exit 1; }
 
 read_toc_field() {
-    awk -v key="$1:" '$1 == "##" && $2 == key {gsub(/\r/, "", $3); print $3; exit}' "$TOC_FILE"
+    awk -v key="$1:" '$1 == "##" && $2 == key { $1=""; $2=""; sub(/^[[:space:]]+/, ""); gsub(/[[:space:]\r]/, ""); print; exit }' "$TOC_FILE"
 }
 
 load_package() {
