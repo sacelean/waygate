@@ -20,138 +20,128 @@ local function contains(source, query)
     return tostring(source or ""):lower():find(query, 1, true) ~= nil
 end
 
-local function makeTab(map, icon, tooltip, offset)
-    local b = CreateFrame("Button", nil, map, "BackdropTemplate")
-    b:SetSize(38, 42)
-    b:SetPoint("TOPLEFT", map, "TOPRIGHT", 2, offset)
-    b:SetFrameLevel(map:GetFrameLevel() + 55)
-    b:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        edgeSize = 14,
-        insets = { left=3, right=3, top=3, bottom=3 },
-    })
-    b:SetBackdropColor(0.06, 0.06, 0.09, 0.95)
-    b:SetBackdropBorderColor(0.45, 0.45, 0.45)
-    local texture = b:CreateTexture(nil, "ARTWORK")
-    texture:SetPoint("CENTER")
-    texture:SetSize(29, 29)
-    texture:SetTexture(icon)
-    b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
-    b:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText(tooltip)
-        GameTooltip:Show()
-    end)
-    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    return b
+
+-- Page registered with the QuestMapFrame display-mode system. This is a true
+-- sibling of Quests/Events/Legend, not a second set of map-switch buttons.
+local function nextMode(log)
+    local taken={}
+    for _,tab in ipairs(log.TabButtons or {}) do
+        if tab.displayMode ~= nil then taken[tab.displayMode]=true end
+    end
+    local id=100
+    while taken[id] do id=id+1 end
+    return id
+end
+
+function WG:PositionMapTab()
+    if not self.mapTab or not WorldMapFrame or not WorldMapFrame.QuestLog then return end
+    local log=WorldMapFrame.QuestLog
+    local previous
+    for _,tab in ipairs(log.TabButtons or {}) do
+        if tab ~= self.mapTab and tab:GetParent()==log and tab:IsShown() then
+            previous=tab
+        end
+    end
+    previous=previous or log.MapLegendTab or log.QuestsTab
+    if previous then
+        local _,relative=self.mapTab:GetPoint(1)
+        if relative~=previous then
+            self.mapTab:ClearAllPoints()
+            self.mapTab:SetPoint("TOP",previous,"BOTTOM",0,-3)
+        end
+    end
 end
 
 function WG:InitializeMapPanel()
-    if InCombatLockdown() then return end
-    if self.mapPanel or not WorldMapFrame or not WorldMapFrame.QuestLog then return end
-    local map = WorldMapFrame
-    local questLog = map.QuestLog
+    if InCombatLockdown() or self.mapPanel or not WorldMapFrame or not WorldMapFrame.QuestLog then return end
+    local map=WorldMapFrame
+    local log=map.QuestLog
+    if not (log.ContentsAnchor and log.TabButtons and log.ContentFrames and log.SetDisplayMode) then return end
+    self.mapMode=nextMode(log)
 
-    local panel = CreateFrame("Frame", "WaygateWorldMapPanel", questLog, "BackdropTemplate")
-    panel:SetPoint("TOPLEFT", questLog, "TOPLEFT", 5, -4)
-    panel:SetPoint("BOTTOMRIGHT", questLog, "BOTTOMRIGHT", -5, 5)
-    panel:SetFrameLevel(questLog:GetFrameLevel() + 70)
-    panel:SetBackdrop({ bgFile="Interface\\Buttons\\WHITE8X8" })
-    panel:SetBackdropColor(0.035, 0.035, 0.04, 0.98)
+    local panel=CreateFrame("Frame","WaygateWorldMapPanel",log,"BackdropTemplate")
+    panel.displayMode=self.mapMode
+    panel:SetPoint("TOPLEFT",log.ContentsAnchor,"TOPLEFT",0,0)
+    panel:SetPoint("BOTTOMRIGHT",log.ContentsAnchor,"BOTTOMRIGHT",-22,0)
+    panel:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8"})
+    panel:SetBackdropColor(0.035,0.035,0.04,0.98)
     panel:EnableMouse(true)
     panel:Hide()
-    self.mapPanel = panel
-    self.mapRows = {}
+    self.mapPanel=panel
+    self.mapRows={}
+    table.insert(log.ContentFrames,panel)
 
-    local title = label(panel, "GameFontNormal", "Waygate")
-    title:SetPoint("TOP", panel, "TOP", 0, -12)
-
-    local search = CreateFrame("EditBox", nil, panel, "SearchBoxTemplate")
-    search:SetPoint("TOPLEFT", panel, "TOPLEFT", 14, -35)
-    search:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -14, -35)
+    local title=label(panel,"GameFontNormal","Waygate")
+    title:SetPoint("TOP",0,-12)
+    local search=CreateFrame("EditBox",nil,panel,"SearchBoxTemplate")
+    search:SetPoint("TOPLEFT",14,-35)
+    search:SetPoint("TOPRIGHT",-14,-35)
     search:SetHeight(22)
     search:SetAutoFocus(false)
-    search:SetScript("OnTextChanged", function(box, changedByUser)
+    search:SetScript("OnTextChanged",function(box,user)
         if SearchBoxTemplate_OnTextChanged then SearchBoxTemplate_OnTextChanged(box) end
-        if changedByUser then WG:RefreshMapPanel() end
+        if user then WG:RefreshMapPanel() end
     end)
-    search:SetScript("OnEscapePressed", function(box) box:ClearFocus() end)
-    self.mapSearch = search
-
-    local star = smallButton(panel, "★ Favoritos", 115, function()
-        WG.mapFavoritesOnly = not WG.mapFavoritesOnly
+    search:SetScript("OnEscapePressed",function(box) box:ClearFocus() end)
+    self.mapSearch=search
+    local star=smallButton(panel,"★ Favoritos",112,function()
+        WG.mapFavoritesOnly=not WG.mapFavoritesOnly
         WG:RefreshMapPanel()
     end)
-    star:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, -67)
-    local reset = smallButton(panel, "Todos", 64, function()
-        WG.mapFavoritesOnly = false
+    star:SetPoint("TOPLEFT",12,-67)
+    local reset=smallButton(panel,"Todos",64,function()
+        WG.mapFavoritesOnly=false
         WG.mapSearch:SetText("")
         WG:RefreshMapPanel()
     end)
-    reset:SetPoint("LEFT", star, "RIGHT", 4, 0)
-    local options = smallButton(panel, "⚙", 30, function() WG:ToggleSettings() end)
-    options:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -12, -67)
+    reset:SetPoint("LEFT",star,"RIGHT",4,0)
+    local options=smallButton(panel,"⚙",30,function() WG:ToggleSettings() end)
+    options:SetPoint("TOPRIGHT",-12,-67)
+    local scroll=CreateFrame("ScrollFrame","WaygateWorldMapScroll",panel,"UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT",9,-99)
+    scroll:SetPoint("BOTTOMRIGHT",-28,12)
+    local content=CreateFrame("Frame",nil,scroll)
+    content:SetSize(260,1)
+    scroll:SetScrollChild(content)
+    self.mapScroll=scroll
+    self.mapContent=content
 
-    local scroll = CreateFrame("ScrollFrame", "WaygateWorldMapScroll", panel, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", panel, "TOPLEFT", 9, -99)
-    scroll:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -28, 12)
-    local child = CreateFrame("Frame", nil, scroll)
-    child:SetSize(260, 1)
-    scroll:SetScrollChild(child)
-    self.mapScroll = scroll
-    self.mapContent = child
-
-    local waygate = makeTab(map, "Interface\\AddOns\\Waygate\\Art\\WaygateIcon.tga", "Waygate - teletransportes", -243)
-    local quests = makeTab(map, "Interface\\Icons\\INV_Misc_Book_09", "Misiones del mapa", -199)
-    self.mapTab = waygate
-    self.mapQuestTab = quests
-    waygate:SetScript("OnClick", function() WG:SelectMapTab(true) end)
-    quests:SetScript("OnClick", function() WG:SelectMapTab(false) end)
-
-    map:HookScript("OnShow", function() WG:SyncMapPanel() end)
-    map:HookScript("OnHide", function()
-        WG.mapTabSelected = false
-        if not InCombatLockdown() then panel:Hide() end
+    local tab=CreateFrame("Frame","WaygateWorldMapTab",log,"QuestLogTabButtonTemplate")
+    tab.displayMode=self.mapMode
+    tab.tooltipText="Waygate - teletransportes"
+    tab.Icon:SetTexture("Interface\\AddOns\\Waygate\\Art\\WaygateIcon.tga")
+    tab.Icon:SetSize(30,30)
+    tab:SetCustomOnMouseUpHandler(function(_,button,upInside)
+        if button=="LeftButton" and upInside and not InCombatLockdown() then
+            log:SetDisplayMode(WG.mapMode)
+        end
     end)
-    questLog:HookScript("OnShow", function() WG:SyncMapPanel() end)
-    questLog:HookScript("OnHide", function()
-        if not InCombatLockdown() then panel:Hide() end
-    end)
+    self.mapTab=tab
+    local registered=false
+    for _,native in ipairs(log.TabButtons) do
+        if native==tab then registered=true; break end
+    end
+    if not registered then table.insert(log.TabButtons,tab) end
+    panel:HookScript("OnShow",function() WG:RefreshMapPanel() end)
+    hooksecurefunc(log,"ValidateTabs",function() WG:PositionMapTab() end)
+    map:HookScript("OnShow",function() WG:SyncMapPanel() end)
+    log:HookScript("OnShow",function() WG:SyncMapPanel() end)
+    self:PositionMapTab()
     self:SyncMapPanel()
 end
 
 function WG:SyncMapPanel()
-    if InCombatLockdown() then return end
-    if not self.mapPanel or not WorldMapFrame then return end
-    local map = WorldMapFrame
-    local visible = self.db and self.db.showMapButton ~= false and map:IsShown()
-    self.mapTab:SetShown(visible)
-    self.mapQuestTab:SetShown(visible)
-    local active = visible and self.mapTabSelected and map.QuestLog and map.QuestLog:IsShown()
-    self.mapPanel:SetShown(active and true or false)
-    self.mapTab:SetBackdropBorderColor(active and 1 or 0.45, active and 0.78 or 0.45, active and 0.16 or 0.45)
-    self.mapQuestTab:SetBackdropBorderColor(not active and 1 or 0.45, not active and 0.78 or 0.45, not active and 0.16 or 0.45)
-    if active then self:RefreshMapPanel() end
-end
-
-function WG:SelectMapTab(waygate)
-    if InCombatLockdown() then
-        UIErrorsFrame:AddMessage("Waygate: cambia de pestaña fuera de combate", 1, 0.65, 0.2)
-        return
+    if InCombatLockdown() or not self.mapPanel or not WorldMapFrame then return end
+    local log=WorldMapFrame.QuestLog
+    local enabled=self.db and self.db.showMapButton~=false
+    if not enabled and log.displayMode==self.mapMode then
+        log:SetDisplayMode(QuestLogDisplayMode.Quests)
     end
-    if not self.mapPanel or not WorldMapFrame then return end
-    local map = WorldMapFrame
-    if waygate and not (map.QuestLog and map.QuestLog:IsShown()) then
-        -- Let Blizzard expand its own side panel.
-        if map.HandleUserActionOpenQuestLog then
-            map:HandleUserActionOpenQuestLog()
-        elseif map.SetQuestLogPanelShown then
-            map:SetQuestLogPanelShown(true)
-        end
+    self.mapTab:SetShown(enabled and true or false)
+    self:PositionMapTab()
+    if enabled and log.displayMode==self.mapMode and self.mapPanel:IsShown() then
+        self:RefreshMapPanel()
     end
-    self.mapTabSelected = waygate and true or false
-    self:SyncMapPanel()
 end
 
 function WG:MakeMapRow(index)
