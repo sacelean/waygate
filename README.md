@@ -37,13 +37,13 @@ El catálogo de destinos se declara en `Data.lua`. Para añadir un teletransport
 
 ## Panel integrado en el mapa
 
-Abre el mapa del mundo y pulsa la pestaña **Waygate**, junto a **Misiones, Eventos y Leyenda** en la barra lateral derecha. Al seleccionar cualquiera de las pestañas de Blizzard, su contenido aparece automáticamente y Waygate deja de mostrarse. El selector mantiene los filtros, el buscador y los favoritos. Los comandos `/wg` y `/tp` siguen abriendo la ventana flotante.
+Abre el mapa del mundo y pulsa la pestaña **Waygate**, junto a **Misiones, Eventos y Leyenda** en la barra lateral derecha. Al seleccionar cualquiera de las pestañas de Blizzard, su contenido aparece automáticamente y Waygate deja de mostrarse. El panel Waygate utiliza el marco, el fondo y la barra de scroll de estilo nativo del registro de misiones. El selector mantiene los filtros, el buscador y los favoritos. Los comandos `/wg` y `/tp` siguen abriendo la ventana flotante.
 
 La integración utiliza las pestañas y el sistema de selección de paneles de Blizzard; no crea botones adicionales de navegación ni altera manualmente el tamaño del mapa. El cambio de pestaña se restringe fuera de combate para respetar las acciones protegidas de WoW.
 
 ## Estado del desarrollo
 
-**Versión: 0.1.4 — desarrollo inicial.**
+**Versión: 0.1.5 — desarrollo inicial.**
 
 - El catálogo es parcial y continuará ampliándose.
 - La compatibilidad con todas las variantes de cliente y las restricciones de combate deben probarse dentro del juego.
