@@ -1,4 +1,4 @@
-## Interface: 120105, 120107, 120200
+## Interface: 120107, 120200
 ## Title: Waygate
 ## Notes: Teleports grouped by continent and destination zone
 ## Notes-esES: Teletransportes organizados por continente y zona de destino
