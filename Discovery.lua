@@ -139,11 +139,11 @@ function WG:DiscoverTeleports()
         entries[#entries+1]=record
         added[key]=true
     end
+    -- scanSpellbook has already verified spellbook entries using the
+    -- localized name/description. Do not filter them a second time using
+    -- C_Spell.GetSpellInfo: its name can differ from the spellbook label.
     for id in pairs(known) do
-        if bySpell[id] or travelName(C_Spell and C_Spell.GetSpellInfo and
-            (C_Spell.GetSpellInfo(id) or {}).name,true) or dungeonTeleportDescription(id) then
-            add("spell",id,bySpell[id])
-        end
+        add("spell",id,bySpell[id])
     end
     for id in pairs(ownedItems) do
         local meta=byItem[id]
