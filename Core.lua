@@ -7,14 +7,19 @@ local function startup()
     for key,value in pairs(defaults) do
         if TC.db[key] == nil then TC.db[key] = type(value)=="table" and {} or value end
     end
-    TC:PrepareEntries()
+    TC.candidates=TC.entries
+    TC:DiscoverTeleports()
     TC:AttachIntegration()
 end
 
 TC.event = CreateFrame("Frame")
 for _,event in ipairs({
     "ADDON_LOADED", "PLAYER_ENTERING_WORLD", "SPELLS_CHANGED",
-    "BAG_UPDATE_DELAYED", "TOYS_UPDATED", "PLAYER_REGEN_ENABLED"
+    "BAG_UPDATE_DELAYED", "TOYS_UPDATED", "PLAYER_REGEN_ENABLED",
+    "PLAYER_EQUIPMENT_CHANGED", "LEARNED_SPELL_IN_TAB",
+    "PLAYER_SPECIALIZATION_CHANGED", "SKILL_LINES_CHANGED",
+    "TRADE_SKILL_LIST_UPDATE", "NEW_TOY_ADDED",
+    "ACHIEVEMENT_EARNED", "UPDATE_FACTION", "GET_ITEM_INFO_RECEIVED"
 }) do
     TC.event:RegisterEvent(event)
 end
@@ -28,31 +33,25 @@ TC.event:SetScript("OnEvent",function(_,event,arg)
     if event=="PLAYER_ENTERING_WORLD" or event=="PLAYER_REGEN_ENABLED" then
         TC:AttachIntegration()
     end
-    if TC.mapPanel and TC.mapPanel:IsShown() then
-        TC:RefreshMapPanel()
-    end
+    TC:ScheduleDiscovery()
 end)
 
 function TC:Key(e) return (e.spell and "s:" .. e.spell) or (e.toy and "t:" .. e.toy) or ("i:" .. e.item) end
+-- Entries are materialized only after the character actually learns or owns them.
 function TC:IsAvailable(e)
-    if e.class and select(2,UnitClass("player")) ~= e.class then return false end
-    if e.faction and UnitFactionGroup("player") ~= e.faction then return false end
-    if e.item then return C_Item and C_Item.GetItemCount and C_Item.GetItemCount(e.item) > 0 end
-    if e.toy then return PlayerHasToy and PlayerHasToy(e.toy) == true end
-    if e.spell then
-        if C_SpellBook and C_SpellBook.IsSpellInSpellBook then
-            return C_SpellBook.IsSpellInSpellBook(e.spell, Enum.SpellBookSpellBank.Player, true) == true
-        end
-        return IsSpellKnown and IsSpellKnown(e.spell) == true
-    end
-    return false
+    return e and e.available == true
 end
 function TC:MapInfo(id)
     if not id or not C_Map or not C_Map.GetMapInfo then return nil end
     return C_Map.GetMapInfo(id)
 end
 function TC:Location(e)
-    if e.home or not e.zone then return "~", "Otros destinos", "Piedras de hogar" end
+    if e.home then return "~", "Otros destinos", "Piedras de hogar" end
+    if e.continentMap then
+        local continent=self:MapInfo(e.continentMap)
+        return tostring(e.continentMap), continent and continent.name or "Otros destinos", "Destino variable"
+    end
+    if not e.zone then return "~", "Otros destinos", "Destino sin clasificar" end
     local info = self:MapInfo(e.zone)
     local zoneName = (info and info.name) or ("Mapa "..e.zone)
     local curr, continent = info, nil
@@ -71,6 +70,10 @@ function TC:Name(e)
         if info and info.name then return info.name end
     end
     local id = e.toy or e.item
+    if e.toy and C_ToyBox and C_ToyBox.GetToyInfo then
+        local _,toyName=C_ToyBox.GetToyInfo(id)
+        if toyName and toyName~="" then return toyName end
+    end
     if id then
         local n = C_Item and C_Item.GetItemInfo and C_Item.GetItemInfo(id)
         if n then return n end
@@ -83,6 +86,10 @@ function TC:Icon(e)
         local info=C_Spell.GetSpellInfo(e.spell); if info and info.iconID then return info.iconID end
     end
     local id=e.toy or e.item
+    if e.toy and C_ToyBox and C_ToyBox.GetToyInfo then
+        local _,_,icon=C_ToyBox.GetToyInfo(id)
+        if icon then return icon end
+    end
     if id and C_Item and C_Item.GetItemIconByID then return C_Item.GetItemIconByID(id) end
     return 134400
 end
