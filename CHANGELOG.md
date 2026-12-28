@@ -1,3 +1,9 @@
+## 0.1.10
+
+- Eliminados todos los comandos de chat de Waygate y sus alias.
+- Waygate se abre exclusivamente desde la pestaña del mapa del mundo.
+- Eliminadas las instrucciones de comandos del README.
+
 ## 0.1.9
 
 - Solo los continentes conservan las cabeceras nativas y los botones de expandir/contraer.
