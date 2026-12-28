@@ -222,11 +222,6 @@ function WG:MakeMapRow(index)
     heading:SetHeight(25)
     local headingText = heading.ButtonText
     headingText:SetWordWrap(false)
-    -- Zone rows are simple labels: only continents use native collapsible headers.
-    local zoneLabel = label(parent, "GameFontHighlightSmall")
-    zoneLabel:SetJustifyH("LEFT")
-    zoneLabel:SetWordWrap(false)
-
     local action = CreateFrame("Button", nil, parent, "SecureActionButtonTemplate")
     action:SetHeight(29)
     action:RegisterForClicks("LeftButtonUp")
@@ -266,7 +261,7 @@ function WG:MakeMapRow(index)
         GameTooltip:Show()
     end)
     action:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    local row = {heading=heading,headingText=headingText,zoneLabel=zoneLabel,action=action,image=image,text=text,cd=cd,favorite=favorite}
+    local row = {heading=heading,headingText=headingText,action=action,image=image,text=text,cd=cd,favorite=favorite}
     self.mapRows[index]=row
     return row
 end
@@ -306,7 +301,6 @@ function WG:RefreshMapPanel()
         if query ~= "" or (not self.db.collapseAll and not self.db.collapsed[ck]) then
             table.sort(continent.zoneNames)
             for _,zone in ipairs(continent.zoneNames) do
-                table.insert(rows,{kind="zone",text=zone})
                 table.sort(continent.zones[zone],function(a,b)
                     local aFav = self.db.favorites[a.key] and 1 or 0
                     local bFav = self.db.favorites[b.key] and 1 or 0
@@ -321,7 +315,7 @@ function WG:RefreshMapPanel()
     local oldScroll = scroll:GetVerticalScroll()
     for index,data in ipairs(rows) do
         local w = self.mapRows[index] or self:MakeMapRow(index)
-        w.heading:Hide(); w.zoneLabel:Hide(); w.action:Hide(); w.favorite:Hide()
+        w.heading:Hide(); w.action:Hide(); w.favorite:Hide()
         local y = -(index-1)*30
         if data.kind == "teleport" then
             local e=data.entry
@@ -341,7 +335,15 @@ function WG:RefreshMapPanel()
             w.image:SetTexture(self:Icon(e))
             local available=self:IsAvailable(e)
             w.image:SetDesaturated(not available)
-            w.text:SetText(self:Name(e))
+            -- Show the actual destination instead of the spell/item name.
+            -- Variable and unclassified destinations retain their source
+            -- names, since their real arrival zone cannot be inferred.
+            local destination=e.zoneName
+            if not destination or destination=="Destino sin clasificar"
+                or destination=="Destino variable" or destination=="Piedras de hogar" then
+                destination=self:Name(e)
+            end
+            w.text:SetText(destination)
             w.text:SetTextColor(available and 1 or .55, available and .85 or .55, available and .25 or .55)
             w.favorite:SetChecked(self.db.favorites[e.key] and true or false)
             local start,duration,rate=self:Cooldown(e)
@@ -351,13 +353,13 @@ function WG:RefreshMapPanel()
                 w.cd:Clear()
             end
             w.action:Show(); w.favorite:Show()
-        elseif data.kind == "zone" or data.kind == "empty" then
-            w.zoneLabel:ClearAllPoints()
-            w.zoneLabel:SetPoint("TOPLEFT",self.mapContent,"TOPLEFT",data.kind=="zone" and 17 or 10,y-7)
-            w.zoneLabel:SetWidth(width-(data.kind=="zone" and 24 or 16))
-            w.zoneLabel:SetText(data.text)
-            w.zoneLabel:SetTextColor(0.78,0.76,0.71)
-            w.zoneLabel:Show()
+        elseif data.kind=="empty" then
+            w.heading:ClearAllPoints()
+            w.heading:SetPoint("TOPLEFT",self.mapContent,"TOPLEFT",0,y)
+            w.heading:SetWidth(width)
+            w.heading:SetText(data.text)
+            w.heading.CollapseButton:Hide()
+            w.heading:Show()
         else
             -- Only continent rows use the Blizzard quest-group header.
             w.heading:ClearAllPoints()
@@ -377,7 +379,7 @@ function WG:RefreshMapPanel()
         end
     end
     for n=#rows+1,#self.mapRows do
-        local w=self.mapRows[n]; w.heading:Hide(); w.zoneLabel:Hide(); w.action:Hide(); w.favorite:Hide()
+        local w=self.mapRows[n]; w.heading:Hide(); w.action:Hide(); w.favorite:Hide()
     end
     self.mapContent:SetHeight(math.max(1,#rows*30))
     scroll:SetVerticalScroll(math.min(oldScroll,math.max(0,#rows*30-scroll:GetHeight())))
