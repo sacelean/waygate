@@ -115,6 +115,20 @@ function WG:DiscoverTeleports()
     end
     self.discoveryDeferred=false
     local registry=self.candidates or self.entries or {}
+    -- Migrate individual hearthstone favorites exactly once. Otherwise
+    -- an old favorite would turn the shared favorite back on at every rescan.
+    if self.db and self.db.favorites and not self.db.hearthstoneFavoritesMigrated then
+        for _,candidate in ipairs(registry) do
+            if candidate.home and (candidate.toy or candidate.item) then
+                local oldKey=candidate.toy and ("t:"..candidate.toy) or ("i:"..candidate.item)
+                if self.db.favorites[oldKey] then
+                    self.db.favorites["h:hearthstone"]=true
+                    self.db.favorites[oldKey]=nil
+                end
+            end
+        end
+        self.db.hearthstoneFavoritesMigrated=true
+    end
     local bySpell,byItem,byToy={},{},{}
     for _,candidate in ipairs(registry) do
         if candidate.spell then bySpell[candidate.spell]=candidate end
@@ -176,15 +190,6 @@ function WG:DiscoverTeleports()
             variants=variants,
             available=true,
         }
-        -- Existing favorite flags are retained when upgrading the addon.
-        if self.db and self.db.favorites and not self.db.favorites[group.key] then
-            for _,variant in ipairs(variants) do
-                if self.db.favorites[variant.key] then
-                    self.db.favorites[group.key]=true
-                    break
-                end
-            end
-        end
         other[#other+1]=group
     end
     self.entries=other
