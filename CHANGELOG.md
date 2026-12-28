@@ -1,3 +1,12 @@
+## 0.2.6
+
+- Todas las variantes desbloqueadas de la piedra de hogar que comparten destino se muestran como una única entrada «Piedra de hogar».
+- Al utilizarla fuera de combate, se selecciona aleatoriamente una variante adquirida; con varias variantes disponibles se evita repetir la animación anterior consecutivamente.
+- La selección se prepara mediante atributos de botones seguros antes del uso. En combate se utiliza la variante ya preparada, sin modificar atributos protegidos.
+- Icono y nombre únicos, favoritos compartidos y migración de favoritos individuales existentes.
+- El catálogo se actualiza al conseguir o perder variantes; «Recuerdo astral» y otros teletransportes diferentes mantienen sus propias entradas.
+- Pruebas automáticas de agrupación, aleatoriedad y cambios de disponibilidad.
+
 ## 0.2.5
 
 - Lista de teletransportes más compacta: eliminadas las filas independientes de nombres de zonas.
