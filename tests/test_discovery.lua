@@ -16,15 +16,16 @@ local items={ [1]=65360,[2]=999555 }
 local equipped=139599
 local hasToy=true
 local combat=false
-local known={ [3561]=true,[999001]=true }
+local known={ [3561]=true,[999001]=true,[888777]=true }
 Enum={SpellBookSpellBank={Player=1}}
 C_SpellBook={
     IsSpellKnown=function(id) return known[id]==true end,
     GetNumSpellBookSkillLines=function() return 1 end,
-    GetSpellBookSkillLineInfo=function() return {itemIndexOffset=0,numSpellBookItems=2} end,
+    GetSpellBookSkillLineInfo=function() return {itemIndexOffset=0,numSpellBookItems=3} end,
     GetSpellBookItemInfo=function(index)
         if index==1 then return {spellID=3561,name="Teleport: Stormwind",isPassive=false,isOffSpec=false} end
-        return {spellID=999001,name="Portal: Test destination",isPassive=false,isOffSpec=false}
+        if index==2 then return {spellID=999001,name="Portal: Test destination",isPassive=false,isOffSpec=false} end
+        return {spellID=888777,name="Path of New Dungeon",isPassive=false,isOffSpec=false}
     end,
 }
 C_Container={
@@ -38,7 +39,10 @@ C_ToyBox={
     GetNumFilteredToys=function() return 0 end,
     GetToyFromIndex=function() return nil end,
 }
-C_Spell={GetSpellInfo=function(id) return {name="Teleport: "..id} end}
+C_Spell={GetSpellInfo=function(id) return {name="Spell "..id} end,
+    GetSpellDescription=function(id)
+        if id==888777 then return "Teleports you to the entrance of a dungeon." end
+    end}
 NUM_BAG_SLOTS=4;BACKPACK_CONTAINER=0
 function GetInventoryItemID(_,slot) if slot==11 then return equipped end end
 function PlayerHasToy(id) return id==221966 and hasToy end
@@ -53,8 +57,9 @@ local function keys()
 end
 WG:DiscoverTeleports()
 local got=keys()
-assert(#WG.entries==6,"expected six discovered teleports")
+assert(#WG.entries==7,"expected seven discovered teleports")
 assert(got["s:3561"] and got["s:999001"],"known and name-discovered spell")
+assert(got["s:888777"],"dungeon portal with non-teleport name discovered from description")
 assert(not got["s:11417"],"unknown learned spell must be absent")
 assert(got["i:65360"],"bag item")
 assert(got["i:139599"],"equipped item")
@@ -66,12 +71,12 @@ items[1]=nil
 hasToy=false
 WG:ScheduleDiscovery()
 got=keys()
-assert(#WG.entries==4 and not got["i:65360"] and not got["t:221966"],"removed item/toy vanished")
+assert(#WG.entries==5 and not got["i:65360"] and not got["t:221966"],"removed item/toy vanished")
 combat=true
 items[1]=65360
 WG:ScheduleDiscovery()
-assert(WG.discoveryDeferred==true and #WG.entries==4,"defer protected refresh in combat")
+assert(WG.discoveryDeferred==true and #WG.entries==5,"defer protected refresh in combat")
 combat=false
 WG:ScheduleDiscovery()
-assert(#WG.entries==5 and keys()["i:65360"],"refresh after combat")
+assert(#WG.entries==6 and keys()["i:65360"],"refresh after combat")
 print("Waygate discovery tests passed")
