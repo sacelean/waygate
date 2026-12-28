@@ -63,7 +63,10 @@ TC.event:SetScript("OnEvent",function(_,event,arg)
     TC:ScheduleDiscovery()
 end)
 
-function TC:Key(e) return (e.spell and "s:" .. e.spell) or (e.toy and "t:" .. e.toy) or ("i:" .. e.item) end
+function TC:Key(e)
+    if e.hearthstoneGroup then return "h:hearthstone" end
+    return (e.spell and "s:" .. e.spell) or (e.toy and "t:" .. e.toy) or ("i:" .. e.item)
+end
 -- Entries are materialized only after the character actually learns or owns them.
 function TC:IsAvailable(e)
     return e and e.available == true
@@ -92,6 +95,10 @@ function TC:Location(e)
     return tostring(continent and continent.mapID or "other"), continentName, zoneName
 end
 function TC:Name(e)
+    if e.hearthstoneGroup then
+        local name=C_Item and C_Item.GetItemInfo and C_Item.GetItemInfo(6948)
+        return name or "Piedra de hogar"
+    end
     if e.spell and C_Spell and C_Spell.GetSpellInfo then
         local info = C_Spell.GetSpellInfo(e.spell)
         if info and info.name then return info.name end
@@ -109,6 +116,9 @@ function TC:Name(e)
     return (e.toy and "Juguete" or e.item and "Objeto" or "Hechizo") .. " #" .. (id or e.spell)
 end
 function TC:Icon(e)
+    if e.hearthstoneGroup then
+        return C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(6948) or 134414
+    end
     if e.spell and C_Spell and C_Spell.GetSpellInfo then
         local info=C_Spell.GetSpellInfo(e.spell); if info and info.iconID then return info.iconID end
     end
@@ -127,6 +137,10 @@ function TC:PrepareEntries()
     end
 end
 function TC:Cooldown(e)
+    if e.hearthstoneGroup then
+        e=e.activeVariant or (e.variants and e.variants[1])
+        if not e then return end
+    end
     if e.spell and C_Spell and C_Spell.GetSpellCooldown then
         local cd=C_Spell.GetSpellCooldown(e.spell)
         if cd then return cd.startTime,cd.duration,cd.modRate end
