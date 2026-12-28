@@ -135,6 +135,8 @@ function TC:PrepareEntries()
     for _,e in ipairs(self.entries) do
         e.key=self:Key(e)
         e.continentKey,e.continent,e.zoneName=self:Location(e)
+        local dungeon=e.dungeonMap and self:MapInfo(e.dungeonMap)
+        e.destinationName=dungeon and dungeon.name or (e.dungeon and self:Name(e)) or e.zoneName
     end
 end
 function TC:Cooldown(e)
@@ -152,4 +154,17 @@ function TC:Cooldown(e)
             return start,duration,1
         end
     end
+end
+
+function TC:Remaining(e)
+    local start,duration,rate=self:Cooldown(e)
+    if issecretvalue and (issecretvalue(start) or issecretvalue(duration) or issecretvalue(rate)) then return nil end
+    if type(start)~="number" or type(duration)~="number" or start<=0 or duration<=1.5 then return 0 end
+    return math.max(0,start+duration-GetTime())
+end
+function TC:FormatRemaining(seconds)
+    if not seconds or seconds<=0 then return "" end
+    seconds=math.ceil(seconds)
+    if seconds>=3600 then return string.format("%d:%02d:%02d",math.floor(seconds/3600),math.floor(seconds/60)%60,seconds%60) end
+    return string.format("%d:%02d",math.floor(seconds/60),seconds%60)
 end

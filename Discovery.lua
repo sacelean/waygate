@@ -169,6 +169,7 @@ function WG:DiscoverTeleports()
     -- C_Spell.GetSpellInfo: its name can differ from the spellbook label.
     for id in pairs(known) do
         add("spell",id,bySpell[id])
+        if dungeonTeleportDescription(id) then entries[#entries].dungeon=true end
     end
     for id in pairs(ownedItems) do
         local meta=byItem[id]

@@ -189,6 +189,11 @@ function WG:InitializeMapPanel()
         WG:UpdateMapTabVisual()
     end)
     panel:HookScript("OnShow",function() WG:RefreshMapPanel() end)
+    local elapsed=0
+    panel:SetScript("OnUpdate",function(_,dt)
+        elapsed=elapsed+dt
+        if elapsed>=0.25 then elapsed=0; WG:UpdateMapCooldowns() end
+    end)
     hooksecurefunc(log,"ValidateTabs",function() WG:PositionMapTab() end)
     map:HookScript("OnShow",function() WG:SyncMapPanel() end)
     log:HookScript("OnShow",function() WG:SyncMapPanel() end)
@@ -261,7 +266,10 @@ function WG:MakeMapRow(index)
     image:SetPoint("LEFT", 6, 0)
     local text = label(action, "GameFontHighlightSmall")
     text:SetPoint("LEFT", image, "RIGHT", 6, 0)
-    text:SetPoint("RIGHT", action, "RIGHT", -3, 0)
+    text:SetPoint("RIGHT", action, "RIGHT", -62, 0)
+    local remaining=label(action,"GameFontHighlightSmall")
+    remaining:SetPoint("RIGHT",action,"RIGHT",-3,0)
+    remaining:SetTextColor(0.65,0.65,0.65)
     text:SetJustifyH("LEFT")
     text:SetWordWrap(false)
     local cd = CreateFrame("Cooldown", nil, action, "CooldownFrameTemplate")
@@ -296,14 +304,14 @@ function WG:MakeMapRow(index)
         else
             GameTooltip:AddLine(b.entry.zoneName or L.VARIABLE,0.6,0.8,1)
         end
-        if b.entry.item and not b.entry.hearthstoneGroup then
+        if b.entry.item and WG:IsTeleportEquipment(b.entry.item) then
             GameTooltip:AddLine(L.EQUIP_TIP,0.7,0.7,0.7,true)
         end
         if not WG:IsAvailable(b.entry) then GameTooltip:AddLine(L.UNAVAILABLE, 1, 0.4, 0.4) end
         GameTooltip:Show()
     end)
     action:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    local row = {heading=heading,headingText=headingText,action=action,image=image,text=text,cd=cd,favorite=favorite}
+    local row = {heading=heading,headingText=headingText,action=action,image=image,text=text,cd=cd,remaining=remaining,favorite=favorite}
     self.mapRows[index]=row
     return row
 end
@@ -320,7 +328,7 @@ function WG:RefreshMapPanel()
     self:PrepareEntries()
     for _, entry in ipairs(self.entries) do
         local available = self:IsAvailable(entry)
-        local matching = query == "" or contains(self:Name(entry),query) or contains(entry.zoneName,query) or contains(entry.continent,query)
+        local matching = query == "" or contains(self:Name(entry),query) or contains(entry.destinationName,query) or contains(entry.zoneName,query) or contains(entry.continent,query)
         if matching and available and (not self.mapFavoritesOnly or self.db.favorites[entry.key]) then
             local group = byContinent[entry.continentKey]
             if not group then
@@ -380,20 +388,18 @@ function WG:RefreshMapPanel()
             -- Show the actual destination instead of the spell/item name.
             -- Variable and unclassified destinations retain their source
             -- names, since their real arrival zone cannot be inferred.
-            local destination=e.zoneName
+            local destination=e.destinationName or e.zoneName
             if not destination or destination==L.UNCLASSIFIED
                 or destination==L.VARIABLE or destination==L.HOME_GROUP then
                 destination=self:Name(e)
             end
+            if #continents>0 and not e.dungeon then
+                local group=byContinent[e.continentKey]
+                if group and group.zones[e.zoneName] and #group.zones[e.zoneName]>1 then destination=self:Name(e) end
+            end
             w.text:SetText(destination)
             w.text:SetTextColor(available and 1 or .55, available and .85 or .55, available and .25 or .55)
             w.favorite:SetChecked(self.db.favorites[e.key] and true or false)
-            local start,duration,rate=self:Cooldown(e)
-            if type(start)=="number" and type(duration)=="number" and duration>1 then
-                w.cd:SetCooldown(start,duration,rate or 1)
-            else
-                w.cd:Clear()
-            end
             w.action:Show(); w.favorite:Show()
         elseif data.kind=="empty" then
             w.heading:ClearAllPoints()
@@ -423,6 +429,25 @@ function WG:RefreshMapPanel()
     for n=#rows+1,#self.mapRows do
         local w=self.mapRows[n]; w.heading:Hide(); w.action:Hide(); w.favorite:Hide()
     end
+    self:UpdateMapCooldowns()
     self.mapContent:SetHeight(math.max(1,#rows*30))
     scroll:SetVerticalScroll(math.min(oldScroll,math.max(0,#rows*30-scroll:GetHeight())))
+end
+
+function WG:UpdateMapCooldowns()
+    if not self.mapPanel or not self.mapPanel:IsVisible() then return end
+    for _,row in ipairs(self.mapRows or {}) do
+        if row.action:IsShown() and row.action.entry then
+            local e=row.action.entry
+            local remaining=self:Remaining(e)
+            local cooling=remaining and remaining>0
+            row.remaining:SetText(self:FormatRemaining(remaining))
+            row.image:SetDesaturated(cooling and true or false)
+            if cooling then row.text:SetTextColor(.65,.65,.65)
+            else row.text:SetTextColor(1,.85,.25) end
+            local start,duration,rate=self:Cooldown(e)
+            if cooling then row.cd:SetCooldown(start,duration,rate or 1)
+            else row.cd:Clear() end
+        end
+    end
 end

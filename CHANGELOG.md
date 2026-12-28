@@ -1,3 +1,9 @@
+## 0.4.0
+
+- Live cooldown countdowns and destination labels for dungeon portals.
+- Catalog metadata and initial corrections; added Teleport: Moonglade.
+- Per-character equipment recovery, item GUID tracking and cooldown-aware clicks.
+
 ## 0.3.4
 
 - Localización automática de textos de interfaz, tooltips y mensajes de equipamiento para los idiomas de Retail, con inglés como respaldo.
