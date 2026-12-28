@@ -13,6 +13,7 @@ local function startup()
     -- never prevent the map interface from being initialized.
     TC:WatchWorldMap()
     TC:AttachIntegration()
+    if TC.InitializeArrivalLearning then TC:InitializeArrivalLearning() end
     TC:ScheduleDiscovery()
 end
 

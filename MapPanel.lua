@@ -133,12 +133,51 @@ function WG:InitializeMapPanel()
         GameTooltip:Show()
     end)
     refresh:SetScript("OnLeave",function() GameTooltip:Hide() end)
+    local back=smallButton(panel,L.PREVIEW_BACK,68,function() WG:ReturnFromDestination() end)
+    back:SetPoint("TOPLEFT",14,-76)
+    back:Disable()
+    self.previewBack=back
+    local options=smallButton(panel,"",28,function(b)
+        if InCombatLockdown() or not MenuUtil or not MenuUtil.CreateContextMenu then return end
+        MenuUtil.CreateContextMenu(b,function(_,root)
+            root:CreateTitle(L.PREVIEW_OPTIONS)
+            local function toggle(key,title,default)
+                root:CreateCheckbox(title,function()
+                    return WG.db[key]==nil and default or WG.db[key]==true
+                end,function()
+                    local enabled=WG.db[key]==nil and default or WG.db[key]==true
+                    WG.db[key]=not enabled
+                    if key=="previewLearn" and enabled then WG.pendingArrival=nil end
+                    WG:RefreshMapPanel()
+                    WG:UpdateDestinationPin()
+                end)
+            end
+            toggle("previewIcon",L.PREVIEW_ICON,true)
+            toggle("previewRight",L.PREVIEW_RIGHT,true)
+            toggle("previewPulse",L.PREVIEW_PULSE,true)
+            toggle("previewLearn",L.PREVIEW_LEARN,true)
+            toggle("previewWaypoint",L.PREVIEW_WAYPOINT,false)
+            root:CreateButton(L.PREVIEW_EXPORT,function() WG:ShowArrivalExport() end)
+        end)
+    end)
+    options:SetPoint("TOPRIGHT",-14,-76)
+    options:SetNormalTexture("Interface\\Buttons\\UI-OptionsButton")
+    options:SetScript("OnEnter",function(b)
+        GameTooltip:SetOwner(b,"ANCHOR_RIGHT"); GameTooltip:SetText(L.PREVIEW_OPTIONS); GameTooltip:Show()
+    end)
+    options:SetScript("OnLeave",function() GameTooltip:Hide() end)
+    local status=label(panel,"GameFontHighlightSmall")
+    status:SetPoint("LEFT",back,"RIGHT",3,0)
+    status:SetPoint("RIGHT",options,"LEFT",-3,0)
+    status:SetWordWrap(false)
+    self.previewStatus=status
+    self:AttachPreviewMap(map)
     -- The same native ScrollFrameTemplate used by MapLegendFrame.xml.
     local scroll=CreateFrame("ScrollFrame","WaygateWorldMapScroll",panel,"ScrollFrameTemplate")
     scroll.scrollBarX=8
     scroll.scrollBarTopY=2
     scroll.scrollBarBottomY=-4
-    scroll:SetPoint("TOPLEFT",10,-82)
+    scroll:SetPoint("TOPLEFT",10,-108)
     -- Occupy the panel's full inner width; the native scrollbar sits to
     -- the RIGHT of the scroll viewport, in the 22px gap Blizzard reserves
     -- outside the ornamented quest-log border.
@@ -259,8 +298,28 @@ function WG:MakeMapRow(index)
         else
             setTeleportAction(button,entry)
             WG:PrepareEquipmentClick(button,entry)
+            if button:GetAttribute("type") then WG:BeginArrivalObservation(entry) end
         end
     end)
+    action:HookScript("OnMouseUp",function(b,mouseButton)
+        if mouseButton=="RightButton" and b:IsMouseOver() and WG:PreviewOption("previewRight") then
+            WG:ShowDestination(b.entry)
+        end
+    end)
+    local preview=CreateFrame("Button",nil,parent)
+    preview:SetSize(23,23)
+    preview:SetNormalTexture("Interface\\AddOns\\Waygate\\Art\\WaygateIconInactive.tga")
+    preview:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight","ADD")
+    preview:SetScript("OnClick",function(b) WG:ShowDestination(b.entry) end)
+    preview:SetScript("OnEnter",function(b)
+        local d=WG:ResolveDestination(b.entry)
+        if not d then return end
+        GameTooltip:SetOwner(b,"ANCHOR_LEFT")
+        GameTooltip:SetText(L.PREVIEW_SHOW)
+        GameTooltip:AddLine(WG:PreviewPrecision(d),1,1,1,true)
+        GameTooltip:Show()
+    end)
+    preview:SetScript("OnLeave",function() GameTooltip:Hide() end)
     local image = action:CreateTexture(nil, "ARTWORK")
     image:SetSize(22, 22)
     image:SetPoint("LEFT", 6, 0)
@@ -311,7 +370,7 @@ function WG:MakeMapRow(index)
         GameTooltip:Show()
     end)
     action:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    local row = {heading=heading,headingText=headingText,action=action,image=image,text=text,cd=cd,remaining=remaining,favorite=favorite}
+    local row = {heading=heading,headingText=headingText,action=action,image=image,text=text,cd=cd,remaining=remaining,favorite=favorite,preview=preview}
     self.mapRows[index]=row
     return row
 end
@@ -365,13 +424,20 @@ function WG:RefreshMapPanel()
     local oldScroll = scroll:GetVerticalScroll()
     for index,data in ipairs(rows) do
         local w = self.mapRows[index] or self:MakeMapRow(index)
-        w.heading:Hide(); w.action:Hide(); w.favorite:Hide()
+        w.heading:Hide(); w.action:Hide(); w.favorite:Hide(); w.preview:Hide(); w.preview.entry=nil
         local y = -(index-1)*30
         if data.kind == "teleport" then
             local e=data.entry
             w.action:ClearAllPoints()
             w.action:SetPoint("TOPLEFT",self.mapContent,"TOPLEFT",10,y)
-            w.action:SetWidth(width-43)
+            local canPreview=self:FixedDestination(e) and self:PreviewOption("previewIcon")
+            w.action:SetWidth(width-(canPreview and 67 or 43))
+            if canPreview then
+                w.preview:ClearAllPoints()
+                w.preview:SetPoint("TOPRIGHT",self.mapContent,"TOPRIGHT",-28,y-3)
+                w.preview.entry=e
+                w.preview:Show()
+            end
             w.favorite:ClearAllPoints()
             w.favorite:SetPoint("TOPRIGHT",self.mapContent,"TOPRIGHT",-4,y-3)
             -- Pick an initial usable action. PreClick chooses another
@@ -423,7 +489,7 @@ function WG:RefreshMapPanel()
         end
     end
     for n=#rows+1,#self.mapRows do
-        local w=self.mapRows[n]; w.heading:Hide(); w.action:Hide(); w.favorite:Hide()
+        local w=self.mapRows[n]; w.heading:Hide(); w.action:Hide(); w.favorite:Hide(); w.preview:Hide(); w.preview.entry=nil
     end
     self:UpdateMapCooldowns()
     self.mapContent:SetHeight(math.max(1,#rows*30))

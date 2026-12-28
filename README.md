@@ -115,3 +115,9 @@ La identidad visual de Waygate utiliza un portal arcano azul, remates dorados y 
 ## Desarrollo
 
 El código y el catálogo están preparados para evolucionar mediante contribuciones, revisiones y pruebas en el cliente de World of Warcraft.
+
+### Destination preview (0.5.0)
+
+Use the location icon or right-click a fixed destination in the Waygate map tab. The Back button restores the previous map. The options menu controls the icon, right-click, marker animation, learning, export, and optional Blizzard waypoint (off by default; existing waypoints are never replaced). Cooldowns do not prevent previews.
+
+Waygate uses character-local observed arrivals when available, then a uniquely matched Blizzard dungeon entrance, then documented entrance coordinates (see `MapPreview.lua`). Entrance markers are approximate, not verified arrival points. If only a zone is known, the zone opens without a marker. Variable, home and unclassified destinations are excluded. Learning is conservative: a Waygate activation, matching successful spell, transition and valid destination position must all be observed. Some teleports will not produce the required events; their coordinates remain unknown. Export contains only teleport keys, map IDs and normalized coordinates. No external service is contacted in game.

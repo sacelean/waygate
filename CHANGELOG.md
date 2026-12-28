@@ -1,3 +1,10 @@
+# 0.5.0
+
+- Preview fixed teleport destinations on the world map, with an independent marker, back navigation and optional waypoint creation without replacing an existing one.
+- Prefer locally observed arrivals, then matched Blizzard dungeon entrances, then sourced approximate coordinates; otherwise open the zone only.
+- Variable, home and unclassified destinations are excluded from preview and learning. Arrival observations are character-local and exportable without character identifiers.
+- Add preview settings, translations and offline catalog/learning tests.
+
 ## 0.4.1
 
 - Restore localized city and outdoor destination names when multiple teleports share a zone. Keep dungeon-specific labels and cooldown countdowns.

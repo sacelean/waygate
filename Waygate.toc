@@ -12,7 +12,7 @@
 ## Notes-zhTW: 依大陸及目的地區域分類的傳送
 ## Notes-esMX: Teletransportes organizados por continente y zona de destino
 ## Author: Waygate contributors
-## Version: 0.4.1
+## Version: 0.5.0
 ## SavedVariables: WaygateDB
 ## IconTexture: Interface\AddOns\Waygate\Art\WaygateIcon.tga
 ## X-Category: Map
@@ -23,4 +23,5 @@ Data.lua
 Discovery.lua
 Core.lua
 Equipment.lua
+MapPreview.lua
 MapPanel.lua
