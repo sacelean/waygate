@@ -132,12 +132,47 @@ function TC:Icon(e)
     if id and C_Item and C_Item.GetItemIconByID then return C_Item.GetItemIconByID(id) end
     return 134400
 end
+-- Presentation only: cities often have their own UI map rather than
+-- being children of the surrounding zone. Never change the arrival map.
+-- Map identifiers: https://warcraft.wiki.gg/wiki/UiMapID
+local cityRegions={
+    [84]=37, [85]=1, [87]=27, [88]=7, [89]=57, [90]=18,
+    [103]=97, [110]=94, [125]=127, [627]=619,
+    [1161]=895, [1165]=862, [1670]=1550, [2112]=2025,
+    [2339]=2248, [2393]=2395, [2605]=2395,
+}
+function TC:DestinationLabels(e)
+    local zone=e.zoneName or L.UNCLASSIFIED
+    if e.home or e.hearthstoneGroup then return L.HOME_GROUP,self:Name(e) end
+    if e.variable or e.continentMap then return L.VARIABLE,self:Name(e) end
+    if not e.zone then return L.UNCLASSIFIED,self:Name(e) end
+    local dungeon=e.dungeonMap and self:MapInfo(e.dungeonMap)
+    local place=dungeon and dungeon.name
+    if not place and e.dungeon then
+        if self.MatchDungeonEntrance then
+            local entrance=self:MatchDungeonEntrance(e)
+            place=entrance and entrance.name
+        end
+        -- A learned spell may be available before the journal entry is
+        -- discovered. Keep its localized name rather than invent a place.
+        if not place or place=="" then place=self:Name(e) end
+    end
+    local region=cityRegions[e.zone] and self:MapInfo(cityRegions[e.zone])
+    if region and region.name and region.name~="" and region.name~=zone then
+        return region.name,place or zone
+    end
+    -- For a known sublocation, show the localized name from the client.
+    local sub=e.destinationMap and self:MapInfo(e.destinationMap)
+    if not place and sub and sub.name~=zone then place=sub.name end
+    -- A zone-only entry has no documented more specific place.
+    return zone,place~=zone and place or nil
+end
 function TC:PrepareEntries()
     for _,e in ipairs(self.entries) do
         e.key=self:Key(e)
         e.continentKey,e.continent,e.zoneName=self:Location(e)
-        local dungeon=e.dungeonMap and self:MapInfo(e.dungeonMap)
-        e.destinationName=dungeon and dungeon.name or (e.dungeon and self:Name(e)) or e.zoneName
+        e.displayZone,e.displayPlace=self:DestinationLabels(e)
+        e.destinationName=e.displayPlace or e.zoneName
     end
 end
 function TC:Cooldown(e)

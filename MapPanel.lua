@@ -282,7 +282,7 @@ function WG:MakeMapRow(index)
     local headingText = heading.ButtonText
     headingText:SetWordWrap(false)
     local action = CreateFrame("Button", nil, parent, "SecureActionButtonTemplate")
-    action:SetHeight(29)
+    action:SetHeight(35)
     -- Secure actions must agree with the registered click phase, regardless
     -- of the player's global ActionButtonUseKeyDown setting.
     action:EnableMouse(true)
@@ -323,17 +323,21 @@ function WG:MakeMapRow(index)
     local image = action:CreateTexture(nil, "ARTWORK")
     image:SetSize(22, 22)
     image:SetPoint("LEFT", 6, 0)
-    local text = label(action, "GameFontHighlightSmall")
-    text:SetPoint("LEFT", image, "RIGHT", 6, 0)
-    text:SetPoint("RIGHT", action, "RIGHT", -62, 0)
-    local remaining=label(action,"GameFontHighlightSmall")
-    remaining:SetPoint("RIGHT",action,"RIGHT",-3,0)
-    remaining:SetTextColor(0.65,0.65,0.65)
+    local text = label(action, "GameFontNormalSmall")
+    text:SetPoint("TOPLEFT",action,"TOPLEFT",34,-3)
+    text:SetPoint("TOPRIGHT",action,"TOPRIGHT",-3,-3)
+    local place=label(action,"GameFontHighlightSmall")
+    place:SetPoint("TOPLEFT",text,"BOTTOMLEFT",0,-2)
+    place:SetPoint("TOPRIGHT",text,"BOTTOMRIGHT",0,-2)
+    place:SetTextColor(.85,.85,.85)
+    place:SetJustifyH("LEFT")
+    place:SetWordWrap(false)
     text:SetJustifyH("LEFT")
     text:SetWordWrap(false)
     local cd = CreateFrame("Cooldown", nil, action, "CooldownFrameTemplate")
     cd:SetAllPoints(image)
     cd:SetDrawEdge(false)
+    if cd.SetHideCountdownNumbers then cd:SetHideCountdownNumbers(false) end
     cd:EnableMouse(false)
     -- A native checkbox avoids the unsupported star glyph in WoW fonts.
     local favorite = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
@@ -370,7 +374,7 @@ function WG:MakeMapRow(index)
         GameTooltip:Show()
     end)
     action:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    local row = {heading=heading,headingText=headingText,action=action,image=image,text=text,cd=cd,remaining=remaining,favorite=favorite,preview=preview}
+    local row = {heading=heading,headingText=headingText,action=action,image=image,text=text,cd=cd,place=place,favorite=favorite,preview=preview}
     self.mapRows[index]=row
     return row
 end
@@ -387,7 +391,7 @@ function WG:RefreshMapPanel()
     self:PrepareEntries()
     for _, entry in ipairs(self.entries) do
         local available = self:IsAvailable(entry)
-        local matching = query == "" or contains(self:Name(entry),query) or contains(entry.destinationName,query) or contains(entry.zoneName,query) or contains(entry.continent,query)
+        local matching = query == "" or contains(self:Name(entry),query) or contains(entry.destinationName,query) or contains(entry.displayZone,query) or contains(entry.zoneName,query) or contains(entry.continent,query)
         if matching and available and (not self.mapFavoritesOnly or self.db.favorites[entry.key]) then
             local group = byContinent[entry.continentKey]
             if not group then
@@ -422,10 +426,11 @@ function WG:RefreshMapPanel()
     end
     if #rows == 0 then table.insert(rows,{kind="empty",text=L.EMPTY}) end
     local oldScroll = scroll:GetVerticalScroll()
+    local rowHeight=36
     for index,data in ipairs(rows) do
         local w = self.mapRows[index] or self:MakeMapRow(index)
         w.heading:Hide(); w.action:Hide(); w.favorite:Hide(); w.preview:Hide(); w.preview.entry=nil
-        local y = -(index-1)*30
+        local y = -(index-1)*rowHeight
         if data.kind == "teleport" then
             local e=data.entry
             w.action:ClearAllPoints()
@@ -434,12 +439,12 @@ function WG:RefreshMapPanel()
             w.action:SetWidth(width-(canPreview and 67 or 43))
             if canPreview then
                 w.preview:ClearAllPoints()
-                w.preview:SetPoint("TOPRIGHT",self.mapContent,"TOPRIGHT",-28,y-3)
+                w.preview:SetPoint("TOPRIGHT",self.mapContent,"TOPRIGHT",-28,y-6)
                 w.preview.entry=e
                 w.preview:Show()
             end
             w.favorite:ClearAllPoints()
-            w.favorite:SetPoint("TOPRIGHT",self.mapContent,"TOPRIGHT",-4,y-3)
+            w.favorite:SetPoint("TOPRIGHT",self.mapContent,"TOPRIGHT",-4,y-6)
             -- Pick an initial usable action. PreClick chooses another
             -- randomly when the player uses this shared hearthstone row.
             local target=e
@@ -451,16 +456,10 @@ function WG:RefreshMapPanel()
             w.image:SetTexture(self:Icon(e))
             local available=self:IsAvailable(e)
             w.image:SetDesaturated(not available)
-            -- Show the actual destination instead of the spell/item name.
-            -- Variable and unclassified destinations retain their source
-            -- names, since their real arrival zone cannot be inferred.
-            local destination=e.destinationName or e.zoneName
-            if not destination or destination==L.UNCLASSIFIED
-                or destination==L.VARIABLE or destination==L.HOME_GROUP then
-                destination=self:Name(e)
-            end
-            w.text:SetText(destination)
-            w.text:SetTextColor(available and 1 or .55, available and .85 or .55, available and .25 or .55)
+            w.text:SetText(e.displayZone or e.zoneName)
+            w.place:SetText(e.displayPlace or "")
+            w.text:SetTextColor(1,.85,.25)
+            w.place:SetTextColor(.85,.85,.85)
             w.favorite:SetChecked(self.db.favorites[e.key] and true or false)
             w.action:Show(); w.favorite:Show()
         elseif data.kind=="empty" then
@@ -492,8 +491,8 @@ function WG:RefreshMapPanel()
         local w=self.mapRows[n]; w.heading:Hide(); w.action:Hide(); w.favorite:Hide(); w.preview:Hide(); w.preview.entry=nil
     end
     self:UpdateMapCooldowns()
-    self.mapContent:SetHeight(math.max(1,#rows*30))
-    scroll:SetVerticalScroll(math.min(oldScroll,math.max(0,#rows*30-scroll:GetHeight())))
+    self.mapContent:SetHeight(math.max(1,#rows*rowHeight))
+    scroll:SetVerticalScroll(math.min(oldScroll,math.max(0,#rows*rowHeight-scroll:GetHeight())))
 end
 
 function WG:UpdateMapCooldowns()
@@ -503,10 +502,8 @@ function WG:UpdateMapCooldowns()
             local e=row.action.entry
             local remaining=self:Remaining(e)
             local cooling=remaining and remaining>0
-            row.remaining:SetText(self:FormatRemaining(remaining))
+            -- Cooldown feedback stays on the icon; labels remain readable.
             row.image:SetDesaturated(cooling and true or false)
-            if cooling then row.text:SetTextColor(.65,.65,.65)
-            else row.text:SetTextColor(1,.85,.25) end
             local start,duration,rate=self:Cooldown(e)
             if cooling then row.cd:SetCooldown(start,duration,rate or 1)
             else row.cd:Clear() end

@@ -1,5 +1,7 @@
 # 0.5.0
 
+- Show the localized area on the first line and a known city/dungeon/location on the second; remove the separate cooldown text, retaining the native icon cooldown. Unknown specific locations are not invented.
+
 - Expand the sourced location catalog from 8 to 79 spells, covering both Midnight seasonal pools, earlier dungeons/raids and documented mage teleport landmarks. Keep unverified and variable arrivals unmarked.
 
 - Preview fixed teleport destinations on the world map, with an independent marker, back navigation and optional waypoint creation without replacing an existing one.

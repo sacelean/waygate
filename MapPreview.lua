@@ -134,7 +134,7 @@ function WG:ArrivalStore(create)
 end
 -- Match an explicit journal ID, a dungeon map, or the localized dungeon
 -- name in the spell description. Never select an entrance by zone alone.
-function WG:JournalArrival(e)
+function WG:MatchDungeonEntrance(e)
     if not e.dungeon or not C_EncounterJournal or not C_EncounterJournal.GetDungeonEntrancesForMap then return end
     local ok,entrances=pcall(C_EncounterJournal.GetDungeonEntrancesForMap,e.zone)
     if not ok or not entrances then return end
@@ -157,6 +157,10 @@ function WG:JournalArrival(e)
             match=p
         end
     end
+    return match
+end
+function WG:JournalArrival(e)
+    local match=self:MatchDungeonEntrance(e)
     if match then
         local x,y=position(match.position)
         if x then return {mapID=e.zone,x=x,y=y,precision="approximate",source="Blizzard"} end

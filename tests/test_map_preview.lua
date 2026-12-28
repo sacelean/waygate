@@ -68,3 +68,27 @@ WG:BeginArrivalObservation({spell=3561,zone=84,variable=true})
 assert(not WG.pendingArrival)
 print(("Waygate catalog: %d documented locations, %d map only, %d excluded"):format(coverage.approximate,coverage.zone,coverage.excluded))
 print("Waygate preview tests passed")
+
+-- Regression for the two-line labels; load Core with minimal event mocks.
+function CreateFrame()
+    return {RegisterEvent=function() end,SetScript=function() end}
+end
+load("Core.lua")
+local names={[37]="Elwynn Forest",[84]="Stormwind City",[2214]="The Ringing Deeps",[999]="Other Zone"}
+function WG:MapInfo(id) return names[id] and {name=names[id],mapID=id} or nil end
+local function check(e,top,bottom)
+    local a,b=WG:DestinationLabels(e)
+    assert(a==top and b==bottom,("unexpected labels: %s / %s"):format(tostring(a),tostring(b)))
+end
+-- Names come from the game client, not hardcoded English UI strings.
+check({spell=3561,zone=84,zoneName="Stormwind City"},"Elwynn Forest","Stormwind City")
+C_Spell.GetSpellDescription=function() return "Teleport to the entrance to Stonevault." end
+check({spell=445269,zone=2214,zoneName="The Ringing Deeps",dungeon=true},"The Ringing Deeps","Stonevault")
+check({spell=1,zone=999,zoneName="Other Zone"},"Other Zone",nil)
+local saved=WG.Name
+WG.Name=function() return "Wormhole" end
+-- Variable destinations retain their source name, not a fictional place.
+-- Core uses the existing locale table (empty in the original mock).
+check({toy=1,variable=true,zoneName="Other Zone"},WG.L.VARIABLE,"Wormhole")
+WG.Name=saved
+print("Waygate two-line label tests passed")
