@@ -23,6 +23,18 @@ local function travelName(name, strict)
            n:find("teletransporte", 1, true)
 end
 
+-- Many Mythic+ portals are titled "Path of ...", not "Teleport".
+-- Their localized spell descriptions explicitly mention the dungeon entrance.
+local function dungeonTeleportDescription(spellID)
+    if not (C_Spell and C_Spell.GetSpellDescription) then return false end
+    local text=C_Spell.GetSpellDescription(spellID)
+    if type(text)~="string" or text=="" then return false end
+    local d=text:lower()
+    local travel=d:find("teleport",1,true) or d:find("teletransport",1,true)
+    local entrance=d:find("entrance",1,true) or d:find("entrada",1,true)
+    return travel and entrance and true or false
+end
+
 local function knownSpell(spellID)
     if not spellID then return false end
     if C_SpellBook and C_SpellBook.IsSpellKnown then
@@ -45,7 +57,8 @@ local function scanSpellbook(found)
             for index=first,last do
                 local info=C_SpellBook.GetSpellBookItemInfo(index,bank)
                 if info and not info.isPassive and not info.isOffSpec and info.spellID then
-                    if travelName(info.name,true) and knownSpell(info.spellID) then
+                    if knownSpell(info.spellID) and
+                        (travelName(info.name,true) or dungeonTeleportDescription(info.spellID)) then
                         found[info.spellID]=true
                     end
                 end
@@ -128,7 +141,7 @@ function WG:DiscoverTeleports()
     end
     for id in pairs(known) do
         if bySpell[id] or travelName(C_Spell and C_Spell.GetSpellInfo and
-            (C_Spell.GetSpellInfo(id) or {}).name,true) then
+            (C_Spell.GetSpellInfo(id) or {}).name,true) or dungeonTeleportDescription(id) then
             add("spell",id,bySpell[id])
         end
     end
