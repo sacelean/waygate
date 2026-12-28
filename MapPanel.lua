@@ -1,4 +1,5 @@
 local _, WG = ...
+local L = WG.L or setmetatable({}, {__index=function(_,key) return key end})
 
 -- Waygate is a native-style fourth page in Blizzard's world-map sidebar.
 local function label(parent, template, title)
@@ -113,7 +114,7 @@ function WG:InitializeMapPanel()
     local star=CreateFrame("CheckButton",nil,panel,"UICheckButtonTemplate")
     star:SetSize(24,24)
     star:SetPoint("TOPLEFT",12,-48)
-    local starText=label(star,"GameFontNormalSmall","Favoritos")
+    local starText=label(star,"GameFontNormalSmall",L.FAVORITES)
     starText:SetPoint("LEFT",star,"RIGHT",3,0)
     star:SetHitRectInsets(0,-82,0,0)
     star:SetChecked(self.mapFavoritesOnly and true or false)
@@ -122,13 +123,13 @@ function WG:InitializeMapPanel()
         WG:RefreshMapPanel()
     end)
     self.mapFavoritesButton=star
-    local refresh=smallButton(panel,"Actualizar",76,function()
+    local refresh=smallButton(panel,L.REFRESH,76,function()
         WG:ScheduleDiscovery()
     end)
     refresh:SetPoint("TOPRIGHT",-14,-49)
     refresh:SetScript("OnEnter",function(self)
         GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
-        GameTooltip:SetText("Volver a detectar los teletransportes del personaje")
+        GameTooltip:SetText(L.REFRESH_TIP)
         GameTooltip:Show()
     end)
     refresh:SetScript("OnLeave",function() GameTooltip:Hide() end)
@@ -160,7 +161,7 @@ function WG:InitializeMapPanel()
 
     local tab=CreateFrame("Frame","WaygateWorldMapTab",log,"QuestLogTabButtonTemplate")
     tab.displayMode=self.mapMode
-    tab.tooltipText="Waygate - teletransportes"
+    tab.tooltipText=L.TAB_TIP
     tab.waygateActiveTexture="Interface\\AddOns\\Waygate\\Art\\WaygateIcon.tga"
     tab.waygateInactiveTexture="Interface\\AddOns\\Waygate\\Art\\WaygateIconInactive.tga"
     tab.Icon:SetTexture(tab.waygateInactiveTexture)
@@ -277,7 +278,7 @@ function WG:MakeMapRow(index)
     end)
     favorite:SetScript("OnEnter", function(b)
         GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
-        GameTooltip:SetText("Añadir o quitar de favoritos")
+        GameTooltip:SetText(L.FAVORITE_TIP)
         GameTooltip:Show()
     end)
     favorite:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -290,15 +291,15 @@ function WG:MakeMapRow(index)
         elseif target.toy and GameTooltip.SetToyByItemID then GameTooltip:SetToyByItemID(target.toy)
         else GameTooltip:SetItemByID(target.item or target.toy) end
         if b.entry.hearthstoneGroup then
-            GameTooltip:AddLine("Piedra de hogar: variante aleatoria al usar",0.9,0.75,0.2)
-            GameTooltip:AddLine(#b.entry.variants.." apariencias desbloqueadas",0.7,0.7,0.7)
+            GameTooltip:AddLine(L.HOME_RANDOM,0.9,0.75,0.2)
+            GameTooltip:AddLine(L.HOME_COUNT:format(#b.entry.variants),0.7,0.7,0.7)
         else
-            GameTooltip:AddLine(b.entry.zoneName or "Destino variable",0.6,0.8,1)
+            GameTooltip:AddLine(b.entry.zoneName or L.VARIABLE,0.6,0.8,1)
         end
         if b.entry.item and not b.entry.hearthstoneGroup then
-            GameTooltip:AddLine("Si requiere equiparse, pulsa de nuevo cuando esté listo.",0.7,0.7,0.7,true)
+            GameTooltip:AddLine(L.EQUIP_TIP,0.7,0.7,0.7,true)
         end
-        if not WG:IsAvailable(b.entry) then GameTooltip:AddLine("No disponible", 1, 0.4, 0.4) end
+        if not WG:IsAvailable(b.entry) then GameTooltip:AddLine(L.UNAVAILABLE, 1, 0.4, 0.4) end
         GameTooltip:Show()
     end)
     action:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -352,7 +353,7 @@ function WG:RefreshMapPanel()
             end
         end
     end
-    if #rows == 0 then table.insert(rows,{kind="empty",text="No hay destinos disponibles"}) end
+    if #rows == 0 then table.insert(rows,{kind="empty",text=L.EMPTY}) end
     local oldScroll = scroll:GetVerticalScroll()
     for index,data in ipairs(rows) do
         local w = self.mapRows[index] or self:MakeMapRow(index)
@@ -380,8 +381,8 @@ function WG:RefreshMapPanel()
             -- Variable and unclassified destinations retain their source
             -- names, since their real arrival zone cannot be inferred.
             local destination=e.zoneName
-            if not destination or destination=="Destino sin clasificar"
-                or destination=="Destino variable" or destination=="Piedras de hogar" then
+            if not destination or destination==L.UNCLASSIFIED
+                or destination==L.VARIABLE or destination==L.HOME_GROUP then
                 destination=self:Name(e)
             end
             w.text:SetText(destination)
