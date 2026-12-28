@@ -60,4 +60,20 @@ TC.entries = {
     { toy=209035, home=true }, -- Hearthstone of the Flame
     { toy=212337, home=true }, -- Stone of the Hearth
     { toy=230850, home=true }, -- Delver's Dirigible hearthstone
+    -- Engineering devices, discovered only when actually owned.
+    -- Random destinations retain their continent; they are not assigned an
+    -- invented single destination zone.
+    { toy=48933, continentMap=113, variable=true }, -- Northrend
+    { toy=87215, continentMap=424, variable=true }, -- Pandaria
+    { toy=172924, continentMap=1550, variable=true }, -- Shadowlands
+    { toy=198156, continentMap=1978, variable=true }, -- Dragon Isles
+    { toy=221966, continentMap=2274, variable=true }, -- Khaz Algar
+    { item=168807, continentMap=876, variable=true }, -- Kul Tiras wormhole
+    { item=168808, continentMap=875, variable=true }, -- Zandalar wormhole
+    -- Equipped or bagged teleport equipment; never auto-equipped.
+    { item=65360, zone=84 }, -- Alliance guild cloak (Stormwind)
+    { item=65274, zone=85 }, -- Horde guild cloak (Orgrimmar)
+    { item=139599, zone=627 }, -- Empowered Kirin Tor ring (Legion Dalaran)
+    { item=52251, zone=125 }, -- Jaina's Locket (Northrend Dalaran)
+
 }
