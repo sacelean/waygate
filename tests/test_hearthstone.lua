@@ -58,6 +58,12 @@ assert(rows["t:221966"],"unrelated wormhole is retained")
 assert(not rows["i:6948"] and not rows["t:64488"] and not rows["t:163045"],
        "individual hearthstones must not appear in the sidebar")
 assert(WG.db.favorites["h:hearthstone"],"favorite must migrate to the group")
+assert(not WG.db.favorites["t:163045"],"legacy favorite must be consumed")
+WG.db.favorites["h:hearthstone"]=nil
+WG:DiscoverTeleports()
+assert(not WG.db.favorites["h:hearthstone"],
+       "unfavoriting the shared group must survive rescans")
+rows=list()
 assert(#WG.entries==3,"one group + one spell + one wormhole")
 
 -- Avoid consecutive duplicate appearances when multiple are owned.
