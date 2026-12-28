@@ -24,4 +24,5 @@ Discovery.lua
 Core.lua
 Equipment.lua
 MapPreview.lua
+MapPreview.xml
 MapPanel.lua

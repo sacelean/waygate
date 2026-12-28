@@ -1,0 +1,3 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+    <Frame name="WaygateDestinationPinTemplate" mixin="WaygateDestinationPinMixin" virtual="true" enableMouseMotion="true" enableMouseClicks="false"/>
+</Ui>

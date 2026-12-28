@@ -1,5 +1,7 @@
 ## 0.5.0
 
+- Fix destination markers obscured by native map layers: use a topmost Blizzard map pin with a high-contrast frame, native scaling and redraw handling.
+
 - Show the localized area on the first line and a known city/dungeon/location on the second; remove the separate cooldown text, retaining the native icon cooldown. Unknown specific locations are not invented.
 
 - Expand the sourced location catalog from 8 to 79 spells, covering both Midnight seasonal pools, earlier dungeons/raids and documented mage teleport landmarks. Keep unverified and variable arrivals unmarked.

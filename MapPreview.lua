@@ -189,55 +189,114 @@ end
 function WG:PreviewOption(key)
     return self.db and self.db[key]~=false
 end
+-- Use a real Blizzard MapCanvas pin rather than a child of the detail
+-- canvas with an arbitrary frame level. The native map owns positioning,
+-- scaling, clipping and redraws (including zoom and map changes).
+local PIN_TEMPLATE="WaygateDestinationPinTemplate"
+WaygateDestinationPinMixin={}
+local Pin=WaygateDestinationPinMixin
+function Pin:OnLoad()
+    self:UseFrameLevelType("PIN_FRAME_LEVEL_TOPMOST")
+    self:SetIgnoreGlobalPinScale(true)
+    self:SetScalingLimits(1,1,1)
+    self:SetSize(38,38)
+    -- High-contrast outline and opaque dark backing remain visible even
+    -- when the destination overlaps a native flight or dungeon marker.
+    local rim=self:CreateTexture(nil,"BACKGROUND")
+    rim:SetAllPoints()
+    self.rim=rim
+    local inner=self:CreateTexture(nil,"BORDER")
+    inner:SetPoint("TOPLEFT",3,-3)
+    inner:SetPoint("BOTTOMRIGHT",-3,3)
+    inner:SetColorTexture(.055,.025,.10,1)
+    local icon=self:CreateTexture(nil,"ARTWORK")
+    icon:SetPoint("TOPLEFT",5,-5)
+    icon:SetPoint("BOTTOMRIGHT",-5,5)
+    icon:SetTexture("Interface\\AddOns\\Waygate\\Art\\WaygateIcon.tga")
+    self.icon=icon
+end
+function Pin:OnAcquired(destination)
+    self.destination=destination
+    if destination.precision=="observed" then
+        self.rim:SetColorTexture(.76,.42,1,1)
+    else
+        self.rim:SetColorTexture(1,.82,.16,1)
+    end
+    self.rim:SetAlpha(1)
+    self:SetAlpha(1)
+    self:SetPosition(destination.x,destination.y)
+end
+function Pin:OnReleased()
+    self.destination=nil
+    if GameTooltip and GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+    MapCanvasPinMixin.OnReleased(self)
+end
+function Pin:OnMouseEnter()
+    local d=self.destination
+    if not d then return end
+    GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
+    GameTooltip:SetText("Waygate: "..(d.name or ""))
+    GameTooltip:AddLine(WG:PreviewPrecision(d),1,1,1,true)
+    GameTooltip:AddLine(("%.1f, %.1f"):format(d.x*100,d.y*100))
+    GameTooltip:Show()
+end
+function Pin:OnMouseLeave()
+    if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+end
+function Pin:IgnoresNudging() return true end
+
+local pinMixinReady=false
+local function ensurePinMixin()
+    if not pinMixinReady and MapCanvasPinMixin and CreateFromMixins then
+        -- Blizzard_WorldMap may load after Waygate. Compose its mixin only
+        -- after the real map exists, before the first template acquisition.
+        WaygateDestinationPinMixin=CreateFromMixins(MapCanvasPinMixin,Pin)
+        pinMixinReady=true
+    end
+    return pinMixinReady
+end
+function WG:RemoveDestinationPin()
+    local map=self.previewPinMap
+    self.previewPin=nil
+    self.previewPinMap=nil
+    if map and map.RemoveAllPinsByTemplate then
+        map:RemoveAllPinsByTemplate(PIN_TEMPLATE)
+    end
+end
 function WG:ClearDestinationPreview()
     self.previewDestination=nil
     self.previewPreviousMap=nil
-    if self.previewPin then self.previewPin:Hide() end
+    self:RemoveDestinationPin()
     if self.previewBack then self.previewBack:Disable() end
     if self.previewStatus then self.previewStatus:SetText("") end
 end
 function WG:UpdateDestinationPin()
     local map=WorldMapFrame
     local d=self.previewDestination
-    local pin=self.previewPin
-    if not d or not map or not map:IsShown() or map:GetMapID()~=d.mapID or not d.x then
-        if pin then pin:Hide() end
+    if not d or not map or not map:IsShown() or map:GetMapID()~=d.mapID
+        or not validPosition(d.x,d.y) then
+        self:RemoveDestinationPin()
         return
     end
-    local canvas=map.GetCanvas and map:GetCanvas()
-    if not canvas then return end
-    if not pin then
-        pin=CreateFrame("Frame",nil,canvas)
-        pin:SetSize(28,28)
-        pin:SetFrameLevel(canvas:GetFrameLevel()+30)
-        pin:EnableMouse(true)
-        if pin.SetMouseClickEnabled then pin:SetMouseClickEnabled(false) end
-        local icon=pin:CreateTexture(nil,"OVERLAY")
-        icon:SetAllPoints()
-        icon:SetTexture("Interface\\AddOns\\Waygate\\Art\\WaygateIcon.tga")
-        pin.icon=icon
-        pin:SetScript("OnEnter",function(f)
-            local target=WG.previewDestination
-            if not target then return end
-            GameTooltip:SetOwner(f,"ANCHOR_RIGHT")
-            GameTooltip:SetText(target.name)
-            GameTooltip:AddLine(WG:PreviewPrecision(target),1,1,1,true)
-            GameTooltip:AddLine(("%.1f, %.1f"):format(target.x*100,target.y*100))
-            GameTooltip:Show()
-        end)
-        pin:SetScript("OnLeave",function() GameTooltip:Hide() end)
-        self.previewPin=pin
+    if not map.AcquirePin or not ensurePinMixin() then return end
+    local pin=self.previewPin
+    -- Blizzard may recycle all pins on a redraw. Reacquire ours if needed;
+    -- never accumulate duplicates or touch another addon's pins.
+    if self.previewPinMap~=map or (pin and map.GetNumActivePinsByTemplate
+        and map:GetNumActivePinsByTemplate(PIN_TEMPLATE)==0) then
+        self:RemoveDestinationPin()
+        pin=nil
     end
-    local width,height=canvas:GetSize()
-    local scale=map.GetGlobalPinScale and map:GetGlobalPinScale() or 1
-    if not number(scale) or scale<=0 then scale=1 end
-    pin:SetScale(scale)
-    pin:ClearAllPoints()
-    pin:SetPoint("CENTER",canvas,"TOPLEFT",width*d.x/scale,-height*d.y/scale)
-    if d.precision=="observed" then pin.icon:SetVertexColor(.85,.55,1)
-    else pin.icon:SetVertexColor(1,.82,.3) end
-    pin:SetAlpha(self:PreviewOption("previewPulse") and (.85+.15*math.sin(GetTime()*5)) or 1)
-    pin:Show()
+    if not pin then
+        pin=map:AcquirePin(PIN_TEMPLATE,d)
+        if not pin then return end
+        self.previewPin=pin
+        self.previewPinMap=map
+    end
+    if not pin:IsShown() then pin:Show() end
+    if pin.rim then
+        pin.rim:SetAlpha(self:PreviewOption("previewPulse") and (.85+.15*math.sin(GetTime()*5)) or 1)
+    end
 end
 function WG:ShowDestination(e)
     if InCombatLockdown() then return end
@@ -247,7 +306,7 @@ function WG:ShowDestination(e)
     if not map or not map.SetMapID or not map.GetMapID then return end
     local previous=self.previewPreviousMap or map:GetMapID()
     self.previewDestination=nil
-    if self.previewPin then self.previewPin:Hide() end
+    self:RemoveDestinationPin()
     local ok=pcall(map.SetMapID,map,d.mapID)
     if not ok or map:GetMapID()~=d.mapID then
         self:ClearDestinationPreview()
@@ -276,8 +335,8 @@ function WG:AttachPreviewMap(map)
     if self.previewMap==map then return end
     self.previewMap=map
     map:HookScript("OnHide",function() WG:ClearDestinationPreview() end)
-    -- The overlay belongs to the canvas, so zoom/pan follow it naturally.
-    -- Refresh positioning only while a preview is active.
+    -- The native pin follows zoom and pan. Reacquire it if the map redraws.
+    -- Only update while a preview is active.
     map:HookScript("OnUpdate",function()
         if WG.previewDestination then WG:UpdateDestinationPin() end
     end)

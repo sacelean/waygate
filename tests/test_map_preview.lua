@@ -92,3 +92,62 @@ WG.Name=function() return "Wormhole" end
 check({toy=1,variable=true,zoneName="Other Zone"},WG.L.VARIABLE,"Wormhole")
 WG.Name=saved
 print("Waygate two-line label tests passed")
+
+-- Native pin lifecycle, including map redraw, another zone and no coordinates.
+MapCanvasPinMixin={}
+function CreateFromMixins(...)
+    local t={}
+    for i=1,select("#",...) do
+        for k,v in pairs(select(i,...)) do t[k]=v end
+    end
+    return t
+end
+local acquired,removed=0,0
+local activePin
+local mapID=542
+local visible=true
+WorldMapFrame={
+    IsShown=function() return visible end,
+    GetMapID=function() return mapID end,
+    GetNumActivePinsByTemplate=function(_,template)
+        assert(template=="WaygateDestinationPinTemplate")
+        return activePin and 1 or 0
+    end,
+    AcquirePin=function(_,template,d)
+        assert(template=="WaygateDestinationPinTemplate")
+        assert(d.x==.3557 and d.y==.3349)
+        assert(not activePin,"duplicate Waygate pin")
+        acquired=acquired+1
+        activePin={
+            IsShown=function(self) return self.shown end,
+            Show=function(self) self.shown=true end,
+            rim={SetAlpha=function() end},
+        }
+        return activePin
+    end,
+    RemoveAllPinsByTemplate=function(_,template)
+        assert(template=="WaygateDestinationPinTemplate")
+        removed=removed+1
+        activePin=nil
+    end,
+}
+WG.previewDestination={mapID=542,x=.3557,y=.3349,precision="approximate"}
+WG:UpdateDestinationPin()
+assert(acquired==1 and activePin and activePin.shown)
+WG:UpdateDestinationPin()
+assert(acquired==1,"do not recreate a live pin each frame")
+activePin=nil -- simulate Blizzard recycling all pins on redraw
+WG:UpdateDestinationPin()
+assert(acquired==2 and activePin)
+mapID=84
+WG:UpdateDestinationPin()
+assert(not activePin and not WG.previewPin)
+mapID=542
+WG:UpdateDestinationPin()
+assert(acquired==3 and activePin)
+WG.previewDestination={mapID=542,precision="zone"}
+WG:UpdateDestinationPin()
+assert(not activePin and acquired==3)
+WG:ClearDestinationPreview()
+assert(not WG.previewDestination and not WG.previewPin)
+print("Waygate native map pin lifecycle tests passed")
