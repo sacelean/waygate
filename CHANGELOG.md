@@ -1,3 +1,9 @@
+## 0.2.4
+
+- Invertido el color de la pestaña Waygate: inactiva dorada como las pestañas de Blizzard, activa con el portal original a todo color.
+- Eliminada la capa de color sólido y su máscara, que podían mostrar un bloque amarillo en vez del icono.
+- Conservado el resaltado de selección nativo del mapa.
+
 ## 0.2.3
 
 - Corregida la regresión de la rama 0.2.x que podía impedir que apareciera la pestaña Waygate.
