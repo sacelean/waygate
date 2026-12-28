@@ -8,6 +8,7 @@ Waygate es un addon para **World of Warcraft Retail** que reúne accesos a telet
 - Búsqueda por nombre de destino o teletransporte.
 - Continentes plegables con las cabeceras nativas de Misiones; cada fila de teletransporte identificada por la zona de destino, sin filas adicionales de zonas.
 - Favoritos, filtro para mostrar únicamente los favoritos y botón de revisión manual como alternativa al refresco automático.
+- Una única entrada «Piedra de hogar» que agrupa las animaciones desbloqueadas y elige una variante al usarla, sin repetir la anterior si hay varias disponibles.
 - Descubrimiento automático de habilidades aprendidas, objetos en bolsas, objetos equipados y juguetes desbloqueados.
 - Detección dinámica de nuevos hechizos de teletransporte a partir del libro de hechizos y de efectos de uso de objetos.
 - Actualización automática al cambiar equipamiento, recibir objetos, aprender hechizos, desbloquear juguetes y después de combate.
@@ -31,6 +32,10 @@ Waygate reconstruye automáticamente el catálogo del personaje mediante `Discov
 
 Los hechizos obtenidos mediante reputaciones y logros se detectan cuando se aprenden; los juguetes al desbloquearse; los objetos cuando aparecen en bolsas o equipo. No se afirma que todas las habilidades del juego puedan identificarse únicamente por su nombre: **las APIs de WoW no etiquetan universalmente los teletransportes**, por lo que la base de destinos debe seguir ampliándose y corrigiéndose.
 
+## Variantes de piedra de hogar
+
+Las piedras de hogar y los juguetes que comparten el destino del hogar se agrupan en una sola entrada «Piedra de hogar». El sistema solo incluye variantes que posee el personaje. Al pulsar la entrada fuera de combate, Waygate selecciona aleatoriamente una variante, evitando usar dos veces seguidas la misma cuando existen alternativas. En combate se respeta la selección preparada anteriormente, porque WoW prohíbe reconfigurar atributos protegidos. «Recuerdo astral» y otros transportes con destinos o mecánicas distintas permanecen independientes. Los favoritos existentes de variantes individuales se migran al favorito común.
+
 ## Panel integrado en el mapa
 
 Abre el mapa del mundo y pulsa la pestaña **Waygate**, junto a **Misiones, Eventos y Leyenda** en la barra lateral derecha. Al seleccionar cualquiera de las pestañas de Blizzard, su contenido aparece automáticamente y Waygate deja de mostrarse. El panel Waygate utiliza el marco, el fondo y la barra de scroll del registro de misiones. Solo los continentes utilizan las cabeceras desplegables nativas; los teletransportes muestran directamente el nombre de la zona de llegada. Los destinos variables o desconocidos conservan el nombre del objeto o hechizo. El selector mantiene el buscador y los favoritos, además de un botón opcional **Actualizar** para repetir la detección sin recargar la interfaz. Waygate solo se abre desde su pestaña del mapa. No dispone de ventana flotante ni comandos de chat.
@@ -39,7 +44,7 @@ La integración utiliza las pestañas y el sistema de selección de paneles de B
 
 ## Estado del desarrollo
 
-**Versión: 0.2.5 — sistema de detección dinámica (beta).**
+**Versión: 0.2.6 — sistema de detección dinámica (beta).**
 
 - La detección es dinámica, pero la clasificación geográfica de todos los teletransportes aún no está completa. Los efectos de uso con nombres no reconocibles necesitarán un ID en la base de datos.
 - La compatibilidad con todas las variantes de cliente y las restricciones de combate deben probarse dentro del juego.
