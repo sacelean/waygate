@@ -7,7 +7,7 @@ Waygate es un addon para **World of Warcraft Retail** que reúne accesos a telet
 - Navegación geográfica: continente → zona.
 - Búsqueda por nombre de destino o teletransporte.
 - Continentes plegables con las cabeceras nativas de Misiones; zonas como etiquetas de texto sin cabecera ni controles de expansión.
-- Favoritos y filtro para mostrar únicamente los favoritos.
+- Favoritos, filtro para mostrar únicamente los favoritos y botón de revisión manual como alternativa al refresco automático.
 - Descubrimiento automático de habilidades aprendidas, objetos en bolsas, objetos equipados y juguetes desbloqueados.
 - Detección dinámica de nuevos hechizos de teletransporte a partir del libro de hechizos y de efectos de uso de objetos.
 - Actualización automática al cambiar equipamiento, recibir objetos, aprender hechizos, desbloquear juguetes y después de combate.
@@ -33,7 +33,7 @@ Los hechizos obtenidos mediante reputaciones y logros se detectan cuando se apre
 
 ## Panel integrado en el mapa
 
-Abre el mapa del mundo y pulsa la pestaña **Waygate**, junto a **Misiones, Eventos y Leyenda** en la barra lateral derecha. Al seleccionar cualquiera de las pestañas de Blizzard, su contenido aparece automáticamente y Waygate deja de mostrarse. El panel Waygate utiliza el marco, el fondo y la barra de scroll del registro de misiones. Solo los continentes utilizan las cabeceras desplegables nativas; las zonas son separadores de texto. El selector mantiene los filtros, el buscador y los favoritos. Waygate solo se abre desde su pestaña del mapa. No dispone de ventana flotante ni comandos de chat.
+Abre el mapa del mundo y pulsa la pestaña **Waygate**, junto a **Misiones, Eventos y Leyenda** en la barra lateral derecha. Al seleccionar cualquiera de las pestañas de Blizzard, su contenido aparece automáticamente y Waygate deja de mostrarse. El panel Waygate utiliza el marco, el fondo y la barra de scroll del registro de misiones. Solo los continentes utilizan las cabeceras desplegables nativas; las zonas son separadores de texto. El selector mantiene el buscador y los favoritos, además de un botón opcional **Actualizar** para repetir la detección sin recargar la interfaz. Waygate solo se abre desde su pestaña del mapa. No dispone de ventana flotante ni comandos de chat.
 
 La integración utiliza las pestañas y el sistema de selección de paneles de Blizzard; no crea botones adicionales de navegación ni altera manualmente el tamaño del mapa. El cambio de pestaña se restringe fuera de combate para respetar las acciones protegidas de WoW.
 
