@@ -1,3 +1,11 @@
+## 0.2.3
+
+- Corregida la regresión de la rama 0.2.x que podía impedir que apareciera la pestaña Waygate.
+- El panel se inicializa antes de la detección dinámica de teletransportes, por lo que un error del escáner no bloquea la interfaz.
+- Los eventos opcionales se registran solo cuando el cliente los admite; los incompatibles no detienen la carga.
+- La integración vuelve a comprobarse al abrir el mapa, también cuando Blizzard lo carga de forma diferida.
+- Añadida una prueba automática de inicialización de la pestaña y de registro defensivo de eventos.
+
 ## 0.2.2
 
 - Icono activo con una silueta dorada sólida usando una máscara de la textura de Waygate.
