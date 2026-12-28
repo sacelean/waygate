@@ -1,3 +1,11 @@
+## 0.2.5
+
+- Lista de teletransportes más compacta: eliminadas las filas independientes de nombres de zonas.
+- Se mantienen exactamente las cabeceras desplegables de continentes de Blizzard.
+- Cada teletransporte muestra directamente el nombre localizado de la zona de destino, en lugar del nombre del hechizo u objeto.
+- En destinos variables o sin correspondencia geográfica se conserva el nombre del origen, para evitar asignaciones incorrectas.
+- El tooltip conserva el nombre y la descripción original del objeto o hechizo; se mantiene la búsqueda por nombre y zona.
+
 ## 0.2.4
 
 - Invertido el color de la pestaña Waygate: inactiva dorada como las pestañas de Blizzard, activa con el portal original a todo color.
