@@ -31,7 +31,9 @@ load_package() {
     (( ${#FILES[@]} > 1 )) || fail "Empty TOC file list"
     [[ -s "$SOURCE_DIR/Art/WaygateIcon.tga" && ! -L "$SOURCE_DIR/Art/WaygateIcon.tga" ]] ||
         fail "Missing in-game icon: Art/WaygateIcon.tga"
-    FILES+=(Art/WaygateIcon.tga)
+    [[ -s "$SOURCE_DIR/Art/WaygateIconInactive.tga" && ! -L "$SOURCE_DIR/Art/WaygateIconInactive.tga" ]] ||
+        fail "Missing inactive tab icon: Art/WaygateIconInactive.tga"
+    FILES+=(Art/WaygateIcon.tga Art/WaygateIconInactive.tga)
     # Runtime PNG textures are optional. Source artwork in Assets/ stays out of packages.
     local png
     for png in WaygateEmblem.png WaygateBackground.png WaygateBanner.png; do
