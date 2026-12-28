@@ -1,3 +1,7 @@
+## 0.2.9
+
+- Atenuado un 28 % el brillo del icono dorado inactivo para integrarlo mejor con las pestañas nativas. El icono seleccionado conserva sus colores originales.
+
 ## 0.2.8
 
 - Rehechos ambos iconos de pestaña a partir del emblema original de alta resolución, conservando el arco, las runas y el remolino.
