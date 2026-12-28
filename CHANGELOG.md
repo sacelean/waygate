@@ -1,3 +1,12 @@
+## 0.2.8
+
+- Rehechos ambos iconos de pestaña a partir del emblema original de alta resolución, conservando el arco, las runas y el remolino.
+- La textura inactiva es un dibujo dorado detallado y transparente, no una silueta rellena sin detalles.
+- La pestaña seleccionada muestra el portal original a todo color y con transparencia.
+- Texturas TGA RGBA de 64 píxeles para mejor calidad al reducirlas a 30 píxeles dentro de Blizzard.
+- Añadido un generador reproducible desde el arte original y pruebas de transparencia y detalle.
+- No se cambia el tamaño de la pestaña, la ventana ni el scroll.
+
 ## 0.2.7
 
 - Corregido el fondo negro del icono de Waygate: convertido el TGA original de 24 bits a un icono de 32 bits con transparencia real.
