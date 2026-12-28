@@ -83,10 +83,11 @@ local function scanToys(registered)
     -- The toy-box's filtered list is useful for discovering new toy IDs;
     -- it is deliberately not modified, so existing UI filters are preserved.
     if C_ToyBox and C_ToyBox.GetNumFilteredToys and C_ToyBox.GetToyFromIndex then
-        for index=1,C_ToyBox.GetNumFilteredToys() do
+        for index=1,(C_ToyBox.GetNumFilteredToys() or 0) do
             local id=C_ToyBox.GetToyFromIndex(index)
             if type(id)=="number" and PlayerHasToy and PlayerHasToy(id) then
-                local _,name=C_ToyBox.GetToyInfo(id)
+                local _,name
+                if C_ToyBox.GetToyInfo then _,name=C_ToyBox.GetToyInfo(id) end
                 if registered[id] or travelName(name,false) then toys[id]=true end
             end
         end
