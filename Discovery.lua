@@ -14,7 +14,13 @@ local function travelName(name, strict)
        n:find("^portal:") or n:find("^portal de ") or n:find("^portal a ") then
         return true
     end
+    for _,prefix in ipairs({"teleportation :", "téléportation :", "téléportation:", "teleportieren:", "portal nach ", "teletrasporto:", "portale:", "teleporte:", "телепортация:", "портал:", "순간이동:", "차원문:", "传送：", "传送:", "传送门：", "傳送：", "傳送門："}) do
+        if n:find(prefix,1,true)==1 then return true end
+    end
     if strict then return false end
+    for _,word in ipairs({"wurmloch","ruhestein","trou de ver","pierre de foyer","pietra del ritorno","buco nero","buraco de minhoca","pedra de regresso","камень возвращения","червоточина","귀환석","웜홀","炉石","虫洞","爐石","蟲洞"}) do
+        if n:find(word,1,true) then return true end
+    end
     return n:find("wormhole", 1, true) or
            n:find("agujero de gusano", 1, true) or
            n:find("hearthstone", 1, true) or
@@ -32,7 +38,12 @@ local function dungeonTeleportDescription(spellID)
     local d=text:lower()
     local travel=d:find("teleport",1,true) or d:find("teletransport",1,true)
     local entrance=d:find("entrance",1,true) or d:find("entrada",1,true)
-    return travel and entrance and true or false
+    if travel and entrance then return true end
+    local pairsByLanguage={{"téléport","entrée"},{"teleport","eingang"},{"teletrasport","ingresso"},{"teleport","entrada"},{"телепорт","вход"},{"순간이동","입구"},{"传送","入口"},{"傳送","入口"}}
+    for _,words in ipairs(pairsByLanguage) do
+        if d:find(words[1],1,true) and d:find(words[2],1,true) then return true end
+    end
+    return false
 end
 
 local function knownSpell(spellID)
