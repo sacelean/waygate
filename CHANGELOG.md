@@ -1,3 +1,7 @@
+## 0.3.3
+
+- Eliminado el botón Todos; Favoritos utiliza una casilla nativa de Blizzard con estado visible. El buscador conserva su propio control de borrado.
+
 ## 0.3.2
 
 - Equipamiento temporal de objetos de teletransporte: guarda la ranura original, equipa con un clic seguro y permite usar el objeto con otro clic.
