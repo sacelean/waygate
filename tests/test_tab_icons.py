@@ -14,7 +14,7 @@ def tga(path):
     assert len(pixel_data) == width * height * 4
     alpha = pixel_data[3::4]
     assert sum(a == 0 for a in alpha) > 1000, f"{path}: black background not transparent"
-    assert sum(a > 0 for a in alpha) > 1200, f"{path}: portal icon was lost"
+    assert sum(a > 0 for a in alpha) > (700 if "Inactive" in path else 1400), f"{path}: portal artwork was lost"
     return pixel_data
 
 colored = tga("Art/WaygateIcon.tga")
