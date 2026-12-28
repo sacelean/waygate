@@ -1,4 +1,5 @@
 local name, TC = ...
+local L = TC.L or setmetatable({}, {__index=function(_,key) return key end})
 TC.db = nil
 local defaults = { favorites={}, collapsed={}, hideMissing=false, showTooltips=true }
 local function startup()
@@ -76,14 +77,14 @@ function TC:MapInfo(id)
     return C_Map.GetMapInfo(id)
 end
 function TC:Location(e)
-    if e.home then return "~", "Otros destinos", "Piedras de hogar" end
+    if e.home then return "~", L.OTHER, L.HOME_GROUP end
     if e.continentMap then
         local continent=self:MapInfo(e.continentMap)
-        return tostring(e.continentMap), continent and continent.name or "Otros destinos", "Destino variable"
+        return tostring(e.continentMap), continent and continent.name or L.OTHER, L.VARIABLE
     end
-    if not e.zone then return "~", "Otros destinos", "Destino sin clasificar" end
+    if not e.zone then return "~", L.OTHER, L.UNCLASSIFIED end
     local info = self:MapInfo(e.zone)
-    local zoneName = (info and info.name) or ("Mapa "..e.zone)
+    local zoneName = (info and info.name) or (L.MAP.." "..e.zone)
     local curr, continent = info, nil
     for i=1,16 do
         if not curr then break end
@@ -91,13 +92,13 @@ function TC:Location(e)
         if not curr.parentMapID or curr.parentMapID == 0 or curr.parentMapID == curr.mapID then break end
         curr = self:MapInfo(curr.parentMapID)
     end
-    local continentName = continent and continent.name or "Otras ubicaciones"
+    local continentName = continent and continent.name or L.OTHER_LOC
     return tostring(continent and continent.mapID or "other"), continentName, zoneName
 end
 function TC:Name(e)
     if e.hearthstoneGroup then
         local name=C_Item and C_Item.GetItemInfo and C_Item.GetItemInfo(6948)
-        return name or "Piedra de hogar"
+        return name or L.HOME
     end
     if e.spell and C_Spell and C_Spell.GetSpellInfo then
         local info = C_Spell.GetSpellInfo(e.spell)
@@ -113,7 +114,7 @@ function TC:Name(e)
         if n then return n end
         if C_Item and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(id) end
     end
-    return (e.toy and "Juguete" or e.item and "Objeto" or "Hechizo") .. " #" .. (id or e.spell)
+    return (e.toy and L.TOY or e.item and L.ITEM or L.SPELL) .. " #" .. (id or e.spell)
 end
 function TC:Icon(e)
     if e.hearthstoneGroup then
