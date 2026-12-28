@@ -1,0 +1,160 @@
+local _, WG = ...
+
+-- Discovery is driven by the live character inventory, spellbook and toy box.
+-- The registry gives exact destination metadata; unknown but clearly named
+-- travel abilities can appear in the "Other destinations" group.
+-- No item/toy is considered owned just because its ID is in the registry.
+
+local function travelName(name, strict)
+    if type(name) ~= "string" then return false end
+    local n = name:lower()
+    -- Spell names are localized by the client. Prefixes avoid classifying
+    -- incidental movement spells as long-distance teleports.
+    if n:find("^teleport:") or n:find("^teletransporte:") or
+       n:find("^portal:") or n:find("^portal de ") or n:find("^portal a ") then
+        return true
+    end
+    if strict then return false end
+    return n:find("wormhole", 1, true) or
+           n:find("agujero de gusano", 1, true) or
+           n:find("hearthstone", 1, true) or
+           n:find("piedra de hogar", 1, true) or
+           n:find("teleportation", 1, true) or
+           n:find("teletransporte", 1, true)
+end
+
+local function knownSpell(spellID)
+    if not spellID then return false end
+    if C_SpellBook and C_SpellBook.IsSpellKnown then
+        return C_SpellBook.IsSpellKnown(spellID, Enum.SpellBookSpellBank.Player) == true
+    end
+    return IsSpellKnown and IsSpellKnown(spellID) == true
+end
+
+local function scanSpellbook(found)
+    if not (C_SpellBook and C_SpellBook.GetNumSpellBookSkillLines and
+            C_SpellBook.GetSpellBookSkillLineInfo and C_SpellBook.GetSpellBookItemInfo) then
+        return
+    end
+    local bank = Enum.SpellBookSpellBank.Player
+    for lineIndex=1,C_SpellBook.GetNumSpellBookSkillLines() do
+        local line=C_SpellBook.GetSpellBookSkillLineInfo(lineIndex)
+        if line and not line.shouldHide and not line.isGuild then
+            local first=(line.itemIndexOffset or 0)+1
+            local last=first+(line.numSpellBookItems or 0)-1
+            for index=first,last do
+                local info=C_SpellBook.GetSpellBookItemInfo(index,bank)
+                if info and not info.isPassive and not info.isOffSpec and info.spellID then
+                    if travelName(info.name,true) and knownSpell(info.spellID) then
+                        found[info.spellID]=true
+                    end
+                end
+            end
+        end
+    end
+end
+
+local function scanItems()
+    local items={}
+    if C_Container and C_Container.GetContainerNumSlots and C_Container.GetContainerItemID then
+        local last=NUM_BAG_SLOTS or 4
+        for bag=BACKPACK_CONTAINER or 0,last do
+            local slots=C_Container.GetContainerNumSlots(bag) or 0
+            for slot=1,slots do
+                local id=C_Container.GetContainerItemID(bag,slot)
+                if type(id)=="number" and id>0 then items[id]=true end
+            end
+        end
+    end
+    if GetInventoryItemID then
+        for slot=1,19 do
+            local id=GetInventoryItemID("player",slot)
+            if type(id)=="number" and id>0 then items[id]=true end
+        end
+    end
+    return items
+end
+
+local function scanToys(registered)
+    local toys={}
+    for id in pairs(registered) do
+        if PlayerHasToy and PlayerHasToy(id) then toys[id]=true end
+    end
+    -- The toy-box's filtered list is useful for discovering new toy IDs;
+    -- it is deliberately not modified, so existing UI filters are preserved.
+    if C_ToyBox and C_ToyBox.GetNumFilteredToys and C_ToyBox.GetToyFromIndex then
+        for index=1,C_ToyBox.GetNumFilteredToys() do
+            local id=C_ToyBox.GetToyFromIndex(index)
+            if type(id)=="number" and PlayerHasToy and PlayerHasToy(id) then
+                local _,name=C_ToyBox.GetToyInfo(id)
+                if registered[id] or travelName(name,false) then toys[id]=true end
+            end
+        end
+    end
+    return toys
+end
+
+function WG:DiscoverTeleports()
+    if InCombatLockdown() then
+        self.discoveryDeferred=true
+        return
+    end
+    self.discoveryDeferred=false
+    local registry=self.candidates or self.entries or {}
+    local bySpell,byItem,byToy={},{},{}
+    for _,candidate in ipairs(registry) do
+        if candidate.spell then bySpell[candidate.spell]=candidate end
+        if candidate.item then byItem[candidate.item]=candidate end
+        if candidate.toy then byToy[candidate.toy]=candidate end
+    end
+    local known={}
+    scanSpellbook(known)
+    for id in pairs(bySpell) do if knownSpell(id) then known[id]=true end end
+    local ownedItems=scanItems()
+    local ownedToys=scanToys(byToy)
+    local entries,added={},{}
+    local function add(kind,id,metadata)
+        local key=(kind=="spell" and "s:" or kind=="toy" and "t:" or "i:")..id
+        if added[key] then return end
+        local record={}
+        if metadata then for k,v in pairs(metadata) do record[k]=v end end
+        record[kind]=id
+        record.key=key
+        record.available=true
+        record.source=kind
+        entries[#entries+1]=record
+        added[key]=true
+    end
+    for id in pairs(known) do
+        if bySpell[id] or travelName(C_Spell and C_Spell.GetSpellInfo and
+            (C_Spell.GetSpellInfo(id) or {}).name,true) then
+            add("spell",id,bySpell[id])
+        end
+    end
+    for id in pairs(ownedItems) do
+        local meta=byItem[id]
+        if not meta and C_Item and C_Item.GetItemSpell then
+            local spellName=C_Item.GetItemSpell(id)
+            if travelName(spellName,false) then meta={} end
+        end
+        if meta then add("item",id,meta) end
+    end
+    for id in pairs(ownedToys) do add("toy",id,byToy[id]) end
+    self.entries=entries
+    self:PrepareEntries()
+end
+
+function WG:ScheduleDiscovery()
+    if InCombatLockdown() then self.discoveryDeferred=true; return end
+    if self.discoveryScheduled then return end
+    self.discoveryScheduled=true
+    local function run()
+        self.discoveryScheduled=false
+        if InCombatLockdown() then self.discoveryDeferred=true; return end
+        self:DiscoverTeleports()
+        if self.mapPanel and self.mapPanel:IsShown() then
+            self:RefreshMapPanel()
+        end
+    end
+    if C_Timer and C_Timer.After then C_Timer.After(0.2,run) else run() end
+end
