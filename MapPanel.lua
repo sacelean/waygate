@@ -159,12 +159,14 @@ function WG:InitializeMapPanel()
     local tab=CreateFrame("Frame","WaygateWorldMapTab",log,"QuestLogTabButtonTemplate")
     tab.displayMode=self.mapMode
     tab.tooltipText="Waygate - teletransportes"
-    local iconPath="Interface\\AddOns\\Waygate\\Art\\WaygateIcon.tga"
-    tab.Icon:SetTexture(iconPath)
+    tab.waygateActiveTexture="Interface\\AddOns\\Waygate\\Art\\WaygateIcon.tga"
+    tab.waygateInactiveTexture="Interface\\AddOns\\Waygate\\Art\\WaygateIconInactive.tga"
+    tab.Icon:SetTexture(tab.waygateInactiveTexture)
     tab.Icon:SetSize(30,30)
 
-    -- Keep the original portal artwork on the native Blizzard tab.
-    -- Apply inactive gold tint to this texture only; no extra overlay.
+    -- Both images have real transparency. Never tint the colorful original
+    -- or draw a gold rectangle over it: use a pre-colored gold glyph
+    -- only while the tab is inactive, matching Blizzard's other tabs.
     tab:SetCustomOnMouseUpHandler(function(_,button,upInside)
         if button=="LeftButton" and upInside and not InCombatLockdown() then
             log:SetDisplayMode(WG.mapMode)
@@ -201,13 +203,10 @@ function WG:UpdateMapTabVisual()
     self.mapTab:SetChecked(active and true or false)
     local icon=self.mapTab.Icon
     if not icon then return end
-    if active then
-        icon:SetDesaturated(false)
-        icon:SetVertexColor(1,1,1,1)
-    else
-        icon:SetDesaturated(true)
-        icon:SetVertexColor(1,0.79,0.18,1)
-    end
+    icon:SetDesaturated(false)
+    icon:SetVertexColor(1,1,1,1)
+    icon:SetTexture(active and self.mapTab.waygateActiveTexture
+        or self.mapTab.waygateInactiveTexture)
 end
 
 function WG:SyncMapPanel()
