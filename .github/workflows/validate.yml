@@ -12,6 +12,14 @@ jobs:
         uses: actions/checkout@v4
       - name: Shell syntax
         run: bash -n scripts/package.sh scripts/build.sh scripts/install-local.sh scripts/publish.sh
+      - name: Install Lua compiler and runtime
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y lua5.4
+      - name: Validate Lua syntax
+        run: luac -p Data.lua Discovery.lua Core.lua MapPanel.lua tests/test_discovery.lua
+      - name: Test character discovery
+        run: lua tests/test_discovery.lua
       - name: Build and verify
         run: bash scripts/publish.sh --check
       - name: Verify install in temporary game directory
