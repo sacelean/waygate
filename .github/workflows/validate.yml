@@ -24,6 +24,8 @@ jobs:
         run: lua tests/test_core_startup.lua
       - name: Test grouped hearthstones and random selection
         run: lua tests/test_hearthstone.lua
+      - name: Validate transparent native map-tab icons
+        run: python3 tests/test_tab_icons.py
       - name: Build and verify
         run: bash scripts/publish.sh --check
       - name: Verify install in temporary game directory
@@ -35,4 +37,5 @@ jobs:
           WOW_RETAIL="$temp/World of Warcraft/_retail_/Interface/AddOns" bash scripts/install-local.sh copy
           test -f "$temp/World of Warcraft/_retail_/Interface/AddOns/Waygate/Waygate.toc"
           test -f "$temp/World of Warcraft/_retail_/Interface/AddOns/Waygate/Art/WaygateIcon.tga"
+          test -f "$temp/World of Warcraft/_retail_/Interface/AddOns/Waygate/Art/WaygateIconInactive.tga"
           rm -rf "$temp"
