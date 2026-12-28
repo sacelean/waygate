@@ -1,4 +1,4 @@
-# 0.5.0
+## 0.5.0
 
 - Show the localized area on the first line and a known city/dungeon/location on the second; remove the separate cooldown text, retaining the native icon cooldown. Unknown specific locations are not invented.
 
