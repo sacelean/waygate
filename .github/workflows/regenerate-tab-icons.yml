@@ -1,0 +1,38 @@
+name: Regenerate Waygate Tab Icons
+on:
+  push:
+    branches: [main]
+    paths:
+      - scripts/generate_tab_icons.py
+      - .github/workflows/regenerate-tab-icons.yml
+      - Assets/Portal mágico dorado con vórtice azul encTechado.png
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Install image tooling
+        run: python3 -m pip install --break-system-packages Pillow
+      - name: Rebuild transparent 64px icons
+        run: python3 scripts/generate_tab_icons.py
+      - name: Commit newly rendered textures
+        shell: bash
+        run: |
+          set -euo pipefail
+          git add Art/WaygateIcon.tga Art/WaygateIconInactive.tga
+          if git diff --cached --quiet; then
+            echo "Icon assets are already up to date"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Rebuild Waygate transparent map-tab artwork from original emblem"
+            git push origin HEAD:main
+          fi
