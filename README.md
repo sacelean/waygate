@@ -8,8 +8,11 @@ Waygate es un addon para **World of Warcraft Retail** que reúne accesos a telet
 - Búsqueda por nombre de destino o teletransporte.
 - Continentes plegables con las cabeceras nativas de Misiones; zonas como etiquetas de texto sin cabecera ni controles de expansión.
 - Favoritos y filtro para mostrar únicamente los favoritos.
-- Indicadores de disponibilidad, iconos, tooltips y reutilizaciones.
-- Accesos a hechizos de clase, objetos, juguetes y algunos portales de mazmorras.
+- Descubrimiento automático de habilidades aprendidas, objetos en bolsas, objetos equipados y juguetes desbloqueados.
+- Detección dinámica de nuevos hechizos de teletransporte a partir del libro de hechizos y de efectos de uso de objetos.
+- Actualización automática al cambiar equipamiento, recibir objetos, aprender hechizos, desbloquear juguetes y después de combate.
+- Iconos, tooltips y reutilizaciones.
+- Accesos a teletransportes de clase, raciales y profesiones, juguetes de ingeniería, anillos y capas, y portales de mazmorras aprendidos.
 - Pestaña propia dentro del panel lateral del mapa del mundo, junto a Misiones, Eventos y Leyenda.
 - Cambio entre **Waygate** y **Misiones** desde el lateral del mapa, conservando el mapa visible.
 - Preferencias persistentes.
@@ -24,7 +27,9 @@ Waygate es un addon para **World of Warcraft Retail** que reúne accesos a telet
 
 Los destinos se clasifican según los datos de mapa del juego, utilizando `C_Map`, `UiMapID` y los nombres localizados del cliente. El objetivo es que el usuario encuentre cada destino según el lugar al que llega.
 
-El catálogo de destinos se declara en `Data.lua`. Para añadir un teletransporte, utiliza un identificador de hechizo, objeto o juguete y el identificador de su zona.
+Waygate reconstruye automáticamente el catálogo del personaje mediante `Discovery.lua`. Recorre los hechizos aprendidos, los objetos presentes en las bolsas y ranuras equipadas y los juguetes conocidos. El archivo `Data.lua` contiene **metadatos de destinos para identificadores conocidos**, no una lista de entradas que se muestren automáticamente: un teletransporte solo aparece cuando el personaje lo ha aprendido o lo tiene disponible. El escaneo también acepta nombres de habilidades o efectos de objeto claramente relacionados con teletransporte aunque no exista una entrada en la base de datos. Estos destinos sin mapeo se agrupan como «Destino sin clasificar». Para ampliar el catálogo geográfico, se añaden identificadores y sus `UiMapID` a `Data.lua`.
+
+Los hechizos obtenidos mediante reputaciones y logros se detectan cuando se aprenden; los juguetes al desbloquearse; los objetos cuando aparecen en bolsas o equipo. No se afirma que todas las habilidades del juego puedan identificarse únicamente por su nombre: **las APIs de WoW no etiquetan universalmente los teletransportes**, por lo que la base de destinos debe seguir ampliándose y corrigiéndose.
 
 ## Panel integrado en el mapa
 
@@ -34,12 +39,13 @@ La integración utiliza las pestañas y el sistema de selección de paneles de B
 
 ## Estado del desarrollo
 
-**Versión: 0.1.10 — desarrollo inicial.**
+**Versión: 0.2.0 — sistema de detección dinámica (beta).**
 
-- El catálogo es parcial y continuará ampliándose.
+- La detección es dinámica, pero la clasificación geográfica de todos los teletransportes aún no está completa. Los efectos de uso con nombres no reconocibles necesitarán un ID en la base de datos.
 - La compatibilidad con todas las variantes de cliente y las restricciones de combate deben probarse dentro del juego.
-- Algunas acciones sobre juguetes y objetos pueden requerir ajustes de la API de WoW.
-- Los destinos variables, como la piedra de hogar, se muestran en una sección específica.
+- Las acciones de juguetes usan el tipo seguro `toy`. Los objetos equipables que estén en las bolsas pueden requerir equiparse antes de utilizarlos, según el comportamiento protegido de Blizzard. Waygate no equipa objetos automáticamente.
+- Los juguetes descubiertos por inspección de la colección pueden depender de los filtros activos en la caja de juguetes. Los IDs conocidos se comprueban directamente, sin depender de esos filtros.
+- Los destinos variables, como la piedra de hogar y los generadores de agujeros de gusano, se muestran en una sección especial o bajo el continente correspondiente, sin inventar una zona fija.
 
 ## Estructura
 
@@ -48,6 +54,7 @@ Waygate/
 ├── Waygate.toc
 ├── Core.lua
 ├── Data.lua
+├── Discovery.lua # descubrimiento del personaje
 ├── MapPanel.lua # pestaña dentro del mapa
 ├── Art/       # recursos visuales utilizados por la interfaz
 └── Assets/    # originales gráficos y exportaciones
