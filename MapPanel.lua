@@ -204,7 +204,9 @@ function WG:UpdateMapTabVisual()
     local icon=self.mapTab.Icon
     if not icon then return end
     icon:SetDesaturated(false)
-    icon:SetVertexColor(1,1,1,1)
+    -- Match the subdued gold of the other inactive map tabs.
+    local brightness=active and 1 or 0.72
+    icon:SetVertexColor(brightness,brightness,brightness,1)
     icon:SetTexture(active and self.mapTab.waygateActiveTexture
         or self.mapTab.waygateInactiveTexture)
 end
