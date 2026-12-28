@@ -148,8 +148,22 @@ function WG:InitializeMapPanel()
     local tab=CreateFrame("Frame","WaygateWorldMapTab",log,"QuestLogTabButtonTemplate")
     tab.displayMode=self.mapMode
     tab.tooltipText="Waygate - teletransportes"
-    tab.Icon:SetTexture("Interface\\AddOns\\Waygate\\Art\\WaygateIcon.tga")
+    local iconPath="Interface\\AddOns\\Waygate\\Art\\WaygateIcon.tga"
+    tab.Icon:SetTexture(iconPath)
     tab.Icon:SetSize(30,30)
+
+    -- The original icon is blue/purple. Vertex tinting alone cannot make
+    -- its dark blue pixels look like Blizzard's bright gold tab glyphs.
+    -- Overlay a SOLID golden silhouette, using the icon's alpha as a mask.
+    local gold=tab:CreateTexture(nil,"ARTWORK",nil,2)
+    gold:SetAllPoints(tab.Icon)
+    gold:SetColorTexture(1,0.78,0.12,1)
+    local mask=tab:CreateMaskTexture(nil,"ARTWORK")
+    mask:SetAllPoints(tab.Icon)
+    mask:SetTexture(iconPath)
+    gold:AddMaskTexture(mask)
+    gold:Hide()
+    tab.WaygateGoldIcon=gold
     tab:SetCustomOnMouseUpHandler(function(_,button,upInside)
         if button=="LeftButton" and upInside and not InCombatLockdown() then
             log:SetDisplayMode(WG.mapMode)
@@ -172,6 +186,7 @@ function WG:InitializeMapPanel()
     hooksecurefunc(log,"ValidateTabs",function() WG:PositionMapTab() end)
     map:HookScript("OnShow",function() WG:SyncMapPanel() end)
     log:HookScript("OnShow",function() WG:SyncMapPanel() end)
+    tab:HookScript("OnShow",function() WG:UpdateMapTabVisual() end)
     self:PositionMapTab()
     self:SyncMapPanel()
 end
@@ -186,11 +201,12 @@ function WG:UpdateMapTabVisual()
     local icon=self.mapTab.Icon
     if icon then
         icon:SetDesaturated(true)
-        if active then
-            icon:SetVertexColor(1.0,0.82,0.22,1)
-        else
-            icon:SetVertexColor(0.65,0.65,0.65,1)
-        end
+        -- Keep a fully gray underlying silhouette. When selected, the
+        -- mask above draws the portal entirely in Blizzard-like gold.
+        icon:SetVertexColor(0.7,0.7,0.7,1)
+    end
+    if self.mapTab.WaygateGoldIcon then
+        self.mapTab.WaygateGoldIcon:SetShown(active and true or false)
     end
 end
 
