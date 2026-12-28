@@ -1,3 +1,11 @@
+## 0.2.7
+
+- Corregido el fondo negro del icono de Waygate: convertido el TGA original de 24 bits a un icono de 32 bits con transparencia real.
+- Añadida una textura dorada transparente específica para la pestaña inactiva, usando la misma silueta y tonos similares a las pestañas de Misiones, Eventos y Leyenda.
+- Cuando Waygate está seleccionada se utiliza la textura original a todo color, también con fondo transparente.
+- Eliminados los tintes por vértice, capas de color sólido y máscaras que provocaban recuadros o colores incorrectos.
+- El instalador y paquete ZIP incluyen ambas texturas y CI comprueba su transparencia.
+
 ## 0.2.6
 
 - Todas las variantes desbloqueadas de la piedra de hogar que comparten destino se muestran como una única entrada «Piedra de hogar».
