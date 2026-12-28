@@ -152,18 +152,8 @@ function WG:InitializeMapPanel()
     tab.Icon:SetTexture(iconPath)
     tab.Icon:SetSize(30,30)
 
-    -- The original icon is blue/purple. Vertex tinting alone cannot make
-    -- its dark blue pixels look like Blizzard's bright gold tab glyphs.
-    -- Overlay a SOLID golden silhouette, using the icon's alpha as a mask.
-    local gold=tab:CreateTexture(nil,"ARTWORK",nil,2)
-    gold:SetAllPoints(tab.Icon)
-    gold:SetColorTexture(1,0.78,0.12,1)
-    local mask=tab:CreateMaskTexture(nil,"ARTWORK")
-    mask:SetAllPoints(tab.Icon)
-    mask:SetTexture(iconPath)
-    gold:AddMaskTexture(mask)
-    gold:Hide()
-    tab.WaygateGoldIcon=gold
+    -- Keep the original portal artwork on the native Blizzard tab.
+    -- Apply inactive gold tint to this texture only; no extra overlay.
     tab:SetCustomOnMouseUpHandler(function(_,button,upInside)
         if button=="LeftButton" and upInside and not InCombatLockdown() then
             log:SetDisplayMode(WG.mapMode)
@@ -191,22 +181,21 @@ function WG:InitializeMapPanel()
     self:SyncMapPanel()
 end
 
--- Keep the same native selected-frame glow as the other map tabs, but
--- tint the Waygate artwork as a monochrome Blizzard-style gold glyph.
+-- Same behavior as Blizzard's native quest-map tabs:
+-- inactive = golden glyph; active = full-color Waygate portal.
 function WG:UpdateMapTabVisual()
     if not self.mapTab then return end
-    local active=WorldMapFrame and WorldMapFrame.QuestLog
-        and WorldMapFrame.QuestLog.displayMode==self.mapMode
+    local log=WorldMapFrame and WorldMapFrame.QuestLog
+    local active=log and log.displayMode==self.mapMode
     self.mapTab:SetChecked(active and true or false)
     local icon=self.mapTab.Icon
-    if icon then
+    if not icon then return end
+    if active then
+        icon:SetDesaturated(false)
+        icon:SetVertexColor(1,1,1,1)
+    else
         icon:SetDesaturated(true)
-        -- Keep a fully gray underlying silhouette. When selected, the
-        -- mask above draws the portal entirely in Blizzard-like gold.
-        icon:SetVertexColor(0.7,0.7,0.7,1)
-    end
-    if self.mapTab.WaygateGoldIcon then
-        self.mapTab.WaygateGoldIcon:SetShown(active and true or false)
+        icon:SetVertexColor(1,0.79,0.18,1)
     end
 end
 
