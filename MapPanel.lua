@@ -393,10 +393,6 @@ function WG:RefreshMapPanel()
                 or destination==L.VARIABLE or destination==L.HOME_GROUP then
                 destination=self:Name(e)
             end
-            if #continents>0 and not e.dungeon then
-                local group=byContinent[e.continentKey]
-                if group and group.zones[e.zoneName] and #group.zones[e.zoneName]>1 then destination=self:Name(e) end
-            end
             w.text:SetText(destination)
             w.text:SetTextColor(available and 1 or .55, available and .85 or .55, available and .25 or .55)
             w.favorite:SetChecked(self.db.favorites[e.key] and true or false)

@@ -1,3 +1,7 @@
+## 0.4.1
+
+- Restore localized city and outdoor destination names when multiple teleports share a zone. Keep dungeon-specific labels and cooldown countdowns.
+
 ## 0.4.0
 
 - Live cooldown countdowns and destination labels for dungeon portals.
