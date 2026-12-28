@@ -117,7 +117,7 @@ function WG:DiscoverTeleports()
     local registry=self.candidates or self.entries or {}
     -- Migrate individual hearthstone favorites exactly once. Otherwise
     -- an old favorite would turn the shared favorite back on at every rescan.
-    if self.db and self.db.favorites and not self.db.hearthstoneFavoritesMigrated then
+    if self.db and self.db.favorites and not self.db.hearthstoneCatalogMigrated then
         for _,candidate in ipairs(registry) do
             if candidate.home and (candidate.toy or candidate.item) then
                 local oldKey=candidate.toy and ("t:"..candidate.toy) or ("i:"..candidate.item)
@@ -127,7 +127,7 @@ function WG:DiscoverTeleports()
                 end
             end
         end
-        self.db.hearthstoneFavoritesMigrated=true
+        self.db.hearthstoneCatalogMigrated=true
     end
     local bySpell,byItem,byToy={},{},{}
     for _,candidate in ipairs(registry) do
@@ -161,13 +161,18 @@ function WG:DiscoverTeleports()
     end
     for id in pairs(ownedItems) do
         local meta=byItem[id]
-        if not meta and C_Item and C_Item.GetItemSpell then
+        if byToy[id] then meta=nil
+        elseif not meta and C_Item and C_Item.GetItemSpell then
             local spellName=C_Item.GetItemSpell(id)
             if travelName(spellName,false) then meta={} end
         end
         if meta then add("item",id,meta) end
     end
-    for id in pairs(ownedToys) do add("toy",id,byToy[id]) end
+    for id in pairs(ownedToys) do
+        local meta=byToy[id]
+        local usable=not C_ToyBox or not C_ToyBox.IsToyUsable or C_ToyBox.IsToyUsable(id)~=false
+        if usable then add("toy",id,meta) end
+    end
 
     -- Different hearthstone animations share the same home destination.
     -- Only explicit home-marked item/toy variants are grouped; e.g.
