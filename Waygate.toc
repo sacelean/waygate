@@ -3,7 +3,7 @@
 ## Notes: Teleports grouped by continent and destination zone
 ## Notes-esES: Teletransportes organizados por continente y zona de destino
 ## Author: Waygate contributors
-## Version: 0.2.3
+## Version: 0.2.4
 ## SavedVariables: WaygateDB
 ## IconTexture: Interface\AddOns\Waygate\Art\WaygateIcon.tga
 ## X-Category: Map
