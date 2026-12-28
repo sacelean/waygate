@@ -239,6 +239,7 @@ function WG:MakeMapRow(index)
         if not WG.db.showTooltips or not b.entry then return end
         GameTooltip:SetOwner(b, "ANCHOR_LEFT")
         if b.entry.spell then GameTooltip:SetSpellByID(b.entry.spell)
+        elseif b.entry.toy and GameTooltip.SetToyByItemID then GameTooltip:SetToyByItemID(b.entry.toy)
         else GameTooltip:SetItemByID(b.entry.item or b.entry.toy) end
         GameTooltip:AddLine(b.entry.zoneName or "Destino variable", 0.6, 0.8, 1)
         if not WG:IsAvailable(b.entry) then GameTooltip:AddLine("No disponible", 1, 0.4, 0.4) end
@@ -309,14 +310,13 @@ function WG:RefreshMapPanel()
             w.action:SetWidth(width-43)
             w.favorite:ClearAllPoints()
             w.favorite:SetPoint("TOPRIGHT",self.mapContent,"TOPRIGHT",-4,y-3)
-            w.action:SetAttribute("type",e.spell and "spell" or "item")
-            if e.spell then
-                w.action:SetAttribute("spell",e.spell)
-                w.action:SetAttribute("item",nil)
-            else
-                w.action:SetAttribute("spell",nil)
-                w.action:SetAttribute("item","item:"..(e.item or e.toy))
-            end
+            -- Blizzard's secure action system has separate spell, item,
+            -- and toy actions. Do not treat collected toys as bagged items.
+            local actionType=e.spell and "spell" or e.toy and "toy" or "item"
+            w.action:SetAttribute("type",actionType)
+            w.action:SetAttribute("spell",e.spell)
+            w.action:SetAttribute("toy",e.toy)
+            w.action:SetAttribute("item",e.item and ("item:"..e.item) or nil)
             w.action.entry=e; w.favorite.entry=e
             w.image:SetTexture(self:Icon(e))
             local available=self:IsAvailable(e)
