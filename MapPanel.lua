@@ -22,6 +22,17 @@ local function contains(source, query)
     return tostring(source or ""):lower():find(query, 1, true) ~= nil
 end
 
+-- Secure teleport buttons must already be configured when clicked in
+-- combat. Outside combat, hearthstone buttons can choose an owned variant
+-- during PreClick and update the action before Blizzard executes it.
+local function setTeleportAction(button, entry)
+    local actionType=entry.spell and "spell" or entry.toy and "toy" or "item"
+    button:SetAttribute("type",actionType)
+    button:SetAttribute("spell",entry.spell)
+    button:SetAttribute("toy",entry.toy)
+    button:SetAttribute("item",entry.item and ("item:"..entry.item) or nil)
+end
+
 
 -- Page registered with the QuestMapFrame display-mode system. This is a true
 -- sibling of Quests/Events/Legend, not a second set of map-switch buttons.
@@ -225,6 +236,12 @@ function WG:MakeMapRow(index)
     local action = CreateFrame("Button", nil, parent, "SecureActionButtonTemplate")
     action:SetHeight(29)
     action:RegisterForClicks("LeftButtonUp")
+    action:SetScript("PreClick",function(button)
+        local entry=button.entry
+        if not entry or not entry.hearthstoneGroup or InCombatLockdown() then return end
+        local chosen=WG:ChooseHearthstoneVariant(entry)
+        if chosen then setTeleportAction(button,chosen) end
+    end)
     local image = action:CreateTexture(nil, "ARTWORK")
     image:SetSize(22, 22)
     image:SetPoint("LEFT", 6, 0)
@@ -253,10 +270,17 @@ function WG:MakeMapRow(index)
     action:SetScript("OnEnter", function(b)
         if not WG.db.showTooltips or not b.entry then return end
         GameTooltip:SetOwner(b, "ANCHOR_LEFT")
-        if b.entry.spell then GameTooltip:SetSpellByID(b.entry.spell)
-        elseif b.entry.toy and GameTooltip.SetToyByItemID then GameTooltip:SetToyByItemID(b.entry.toy)
-        else GameTooltip:SetItemByID(b.entry.item or b.entry.toy) end
-        GameTooltip:AddLine(b.entry.zoneName or "Destino variable", 0.6, 0.8, 1)
+        local target=b.entry.hearthstoneGroup and
+            (b.entry.activeVariant or b.entry.variants[1]) or b.entry
+        if target.spell then GameTooltip:SetSpellByID(target.spell)
+        elseif target.toy and GameTooltip.SetToyByItemID then GameTooltip:SetToyByItemID(target.toy)
+        else GameTooltip:SetItemByID(target.item or target.toy) end
+        if b.entry.hearthstoneGroup then
+            GameTooltip:AddLine("Piedra de hogar: variante aleatoria al usar",0.9,0.75,0.2)
+            GameTooltip:AddLine(#b.entry.variants.." apariencias desbloqueadas",0.7,0.7,0.7)
+        else
+            GameTooltip:AddLine(b.entry.zoneName or "Destino variable",0.6,0.8,1)
+        end
         if not WG:IsAvailable(b.entry) then GameTooltip:AddLine("No disponible", 1, 0.4, 0.4) end
         GameTooltip:Show()
     end)
@@ -324,13 +348,13 @@ function WG:RefreshMapPanel()
             w.action:SetWidth(width-43)
             w.favorite:ClearAllPoints()
             w.favorite:SetPoint("TOPRIGHT",self.mapContent,"TOPRIGHT",-4,y-3)
-            -- Blizzard's secure action system has separate spell, item,
-            -- and toy actions. Do not treat collected toys as bagged items.
-            local actionType=e.spell and "spell" or e.toy and "toy" or "item"
-            w.action:SetAttribute("type",actionType)
-            w.action:SetAttribute("spell",e.spell)
-            w.action:SetAttribute("toy",e.toy)
-            w.action:SetAttribute("item",e.item and ("item:"..e.item) or nil)
+            -- Pick an initial usable action. PreClick chooses another
+            -- randomly when the player uses this shared hearthstone row.
+            local target=e
+            if e.hearthstoneGroup then
+                target=self:ChooseHearthstoneVariant(e)
+            end
+            if target then setTeleportAction(w.action,target) end
             w.action.entry=e; w.favorite.entry=e
             w.image:SetTexture(self:Icon(e))
             local available=self:IsAvailable(e)
