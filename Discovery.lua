@@ -154,8 +154,67 @@ function WG:DiscoverTeleports()
         if meta then add("item",id,meta) end
     end
     for id in pairs(ownedToys) do add("toy",id,byToy[id]) end
-    self.entries=entries
+
+    -- Different hearthstone animations share the same home destination.
+    -- Only explicit home-marked item/toy variants are grouped; e.g.
+    -- Astral Recall is a separate spell with its own cooldown.
+    -- The group is stable across rescans and Favorites uses one key.
+    local variants,other={},{}
+    for _,entry in ipairs(entries) do
+        if entry.home and (entry.toy or entry.item) then
+            variants[#variants+1]=entry
+        else
+            other[#other+1]=entry
+        end
+    end
+    if #variants>0 then
+        table.sort(variants,function(a,b) return a.key<b.key end)
+        local group={
+            hearthstoneGroup=true,
+            home=true,
+            key="h:hearthstone",
+            variants=variants,
+            available=true,
+        }
+        -- Existing favorite flags are retained when upgrading the addon.
+        if self.db and self.db.favorites and not self.db.favorites[group.key] then
+            for _,variant in ipairs(variants) do
+                if self.db.favorites[variant.key] then
+                    self.db.favorites[group.key]=true
+                    break
+                end
+            end
+        end
+        other[#other+1]=group
+    end
+    self.entries=other
     self:PrepareEntries()
+end
+
+-- Choose a different known hearthstone appearance when possible. This is
+-- called directly before the secure action (out of combat), so each use can
+-- activate a different item/toy. In combat we keep the last prepared action.
+function WG:ChooseHearthstoneVariant(group)
+    if not group or not group.hearthstoneGroup or
+        not group.variants or #group.variants==0 then return nil end
+    local variants=group.variants
+    local count=#variants
+    local last=self.lastHearthstoneVariantKey
+    local index=math.random(count)
+    if count>1 and last then
+        local lastIndex
+        for i,variant in ipairs(variants) do
+            if variant.key==last then lastIndex=i; break end
+        end
+        if lastIndex then
+            index=math.random(count-1)
+            if index>=lastIndex then index=index+1 end
+        end
+    end
+    local selected=variants[index]
+    self.lastHearthstoneVariantKey=selected.key
+    group.activeVariant=selected
+    return selected
 end
 
 function WG:ScheduleDiscovery()
