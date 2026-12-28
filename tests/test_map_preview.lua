@@ -22,6 +22,11 @@ for key,p in pairs(WG.arrivalCatalog) do
     assert(WG.ValidArrivalPosition(p.x,p.y),"Invalid fallback coordinates "..key)
     assert(type(p.source)=="string" and p.source:match("^https://"),"Missing source "..key)
 end
+assert(coverage.approximate==79,"Unexpected documented coordinate coverage")
+for _,id in ipairs({1254400,1254572,1254559,1254563,1286801,1286804,1286807,1286809,1286812,1254555,1254551,1286828,1286831,393273,393256,159898}) do
+    assert(WG:ResolveDestination(keys["s:"..id]).precision=="approximate","Missing Midnight seasonal destination "..id)
+end
+assert(WG:ResolveDestination(keys["s:3561"]).precision=="approximate")
 assert(not WG.ValidArrivalPosition(0,0))
 assert(not WG.ValidArrivalPosition(-.1,.5))
 assert(not WG.ValidArrivalPosition(.1,1.1))
@@ -61,5 +66,5 @@ WG:ArrivalEvent("UNIT_SPELLCAST_FAILED","player","cast",3561)
 assert(not WG.pendingArrival)
 WG:BeginArrivalObservation({spell=3561,zone=84,variable=true})
 assert(not WG.pendingArrival)
-print(("Waygate catalog: %d documented entrances, %d map only, %d excluded"):format(coverage.approximate,coverage.zone,coverage.excluded))
+print(("Waygate catalog: %d documented locations, %d map only, %d excluded"):format(coverage.approximate,coverage.zone,coverage.excluded))
 print("Waygate preview tests passed")

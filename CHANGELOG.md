@@ -1,5 +1,7 @@
 # 0.5.0
 
+- Expand the sourced location catalog from 8 to 79 spells, covering both Midnight seasonal pools, earlier dungeons/raids and documented mage teleport landmarks. Keep unverified and variable arrivals unmarked.
+
 - Preview fixed teleport destinations on the world map, with an independent marker, back navigation and optional waypoint creation without replacing an existing one.
 - Prefer locally observed arrivals, then matched Blizzard dungeon entrances, then sourced approximate coordinates; otherwise open the zone only.
 - Variable, home and unclassified destinations are excluded from preview and learning. Arrival observations are character-local and exportable without character identifiers.

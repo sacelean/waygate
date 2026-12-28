@@ -1,17 +1,96 @@
 local _, WG = ...
 local L = WG.L
--- Entrance coordinates are normalized (0..1), NOT measured arrival points.
--- Each fallback is keyed by the actual travel spell, never just the zone.
-local guide="https://www.wowhead.com/guide/the-war-within/dungeons/"
+-- Documented approximate locations, normalized to 0..1. Not measured arrivals.
+-- Each entry is keyed by spell; sources are retained for review.
 WG.arrivalCatalog = {
-    ["s:445269"]={mapID=2214,x=.468,y=.094,source=guide.."the-stonevault-overview"},
-    ["s:445416"]={mapID=2255,x=.4681,y=.6900,source="https://www.wowhead.com/zone=14979/city-of-threads"},
-    ["s:445417"]={mapID=2255,x=.494,y=.808,source=guide.."ara-kara-city-of-echoes-overview"},
-    ["s:445414"]={mapID=2215,x=.547,y=.627,source=guide.."the-dawnbreaker-overview"},
-    ["s:445440"]={mapID=2248,x=.759,y=.446,source=guide.."cinderbrew-meadery-overview"},
-    ["s:445443"]={mapID=2339,x=.315,y=.355,source=guide.."the-rookery-overview"},
-    ["s:445444"]={mapID=2215,x=.420,y=.500,source=guide.."priory-of-the-sacred-flame-overview"},
-    ["s:445441"]={mapID=2214,x=.55,y=.21,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"},
+    -- Midnight
+    ["s:1254400"]={mapID=2395,x=0.3563,y=0.7887,source="https://nexttier.pro/guide/midnight-all-dungeons-guide"}, -- Windrunner Spire
+    ["s:1254572"]={mapID=2424,x=0.6239,y=0.1455,source="https://nexttier.pro/guide/midnight-all-dungeons-guide"}, -- Magisters' Terrace
+    ["s:1254559"]={mapID=2437,x=0.4393,y=0.3971,source="https://www.method.gg/guides/world-of-warcraft-midnight-season-1-dungeon-locations"}, -- Maisara Caverns
+    ["s:1254563"]={mapID=2405,x=0.6470,y=0.6177,source="https://www.method.gg/guides/world-of-warcraft-midnight-season-1-dungeon-locations"}, -- Nexus-Point Xenas
+    ["s:1286801"]={mapID=2413,x=0.2743,y=0.7798,source="https://www.method.gg/guides/wow-midnight-season-2-dungeon-entrance-locations"}, -- The Blinding Vale
+    ["s:1286804"]={mapID=2405,x=0.5362,y=0.3545,source="https://www.method.gg/guides/wow-midnight-season-2-dungeon-entrance-locations"}, -- Voidscar Arena
+    ["s:1286807"]={mapID=2437,x=0.2999,y=0.8445,source="https://www.method.gg/guides/wow-midnight-season-2-dungeon-entrance-locations"}, -- Den of Nalorakk
+    ["s:1286809"]={mapID=2393,x=0.5661,y=0.6110,source="https://www.method.gg/guides/wow-midnight-season-2-dungeon-entrance-locations"}, -- Murder Row
+    ["s:1286812"]={mapID=2509,x=0.4720,y=0.6760,source="https://www.wowhead.com/guide/midnight/dungeons-overview-locations-details"}, -- Altar of Fangs
+    ["s:1254555"]={mapID=118,x=0.5450,y=0.9120,source="https://www.wowhead.com/guide/midnight/pit-of-saron-dungeon-overview-mythic-plus"}, -- Pit of Saron
+    ["s:1254551"]={mapID=882,x=0.2186,y=0.5718,source="https://nexttier.pro/guide/midnight-all-dungeons-guide"}, -- Seat of the Triumvirate
+    ["s:1286828"]={mapID=864,x=0.5200,y=0.2500,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"}, -- Temple of Sethraliss
+    ["s:1286831"]={mapID=862,x=0.3800,y=0.3900,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"}, -- Kings' Rest
+    -- The War Within
+    ["s:445269"]={mapID=2214,x=0.4680,y=0.0940,source="https://www.wowhead.com/guide/the-war-within/dungeons/the-stonevault-overview"}, -- The Stonevault
+    ["s:445416"]={mapID=2255,x=0.4700,y=0.6900,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"}, -- City of Threads
+    ["s:445417"]={mapID=2255,x=0.4900,y=0.8100,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"}, -- Ara-Kara, City of Echoes
+    ["s:445414"]={mapID=2215,x=0.5470,y=0.6290,source="https://www.method.gg/guides/the-war-within-season-1-dungeon-entrance-locations"}, -- The Dawnbreaker
+    ["s:445440"]={mapID=2248,x=0.7660,y=0.4380,source="https://www.method.gg/guides/the-war-within-season-1-dungeon-entrance-locations"}, -- Cinderbrew Meadery
+    ["s:445443"]={mapID=2339,x=0.3200,y=0.3570,source="https://www.method.gg/guides/the-war-within-season-1-dungeon-entrance-locations"}, -- The Rookery
+    ["s:445444"]={mapID=2215,x=0.4120,y=0.4960,source="https://www.method.gg/guides/the-war-within-season-1-dungeon-entrance-locations"}, -- Priory of the Sacred Flame
+    ["s:445441"]={mapID=2214,x=0.5960,y=0.2180,source="https://www.method.gg/guides/the-war-within-season-1-dungeon-entrance-locations"}, -- Darkflame Cleft
+    ["s:1216786"]={mapID=2214,x=0.4200,y=0.3900,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"}, -- Operation: Floodgate
+    ["s:445424"]={mapID=241,x=0.1930,y=0.5440,source="https://www.wowhead.com/guide/dungeon-entrances-wow-eastern-kingdoms"}, -- Grim Batol
+    -- Dragonflight
+    ["s:393256"]={mapID=2022,x=0.5984,y=0.7590,source="https://www.method.gg/guides/wow-midnight-season-2-dungeon-entrance-locations"}, -- Ruby Life Pools
+    ["s:393262"]={mapID=2023,x=0.6100,y=0.3900,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"}, -- The Nokhud Offensive
+    ["s:393267"]={mapID=2024,x=0.1100,y=0.4800,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"}, -- Brackenhide Hollow
+    ["s:393273"]={mapID=2025,x=0.5810,y=0.4260,source="https://nexttier.pro/guide/midnight-all-dungeons-guide"}, -- Algeth'ar Academy
+    ["s:393276"]={mapID=2022,x=0.2557,y=0.5695,source="https://www.method.gg/guides/dragonflight-season-4-dungeon-entrance-locations"}, -- Neltharus
+    ["s:393279"]={mapID=2024,x=0.3889,y=0.6476,source="https://www.method.gg/guides/dragonflight-season-4-dungeon-entrance-locations"}, -- The Azure Vault
+    ["s:393283"]={mapID=2025,x=0.5900,y=0.6000,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"}, -- Halls of Infusion
+    ["s:393222"]={mapID=15,x=0.4110,y=0.1033,source="https://www.method.gg/guides/dragonflight-season-4-dungeon-entrance-locations"}, -- Uldaman: Legacy of Tyr
+    ["s:424197"]={mapID=2025,x=0.6100,y=0.8400,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"}, -- Dawn of the Infinite
+    ["s:432254"]={mapID=2025,x=0.7300,y=0.5500,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"}, -- Vault of the Incarnates
+    ["s:432257"]={mapID=2133,x=0.4800,y=0.1100,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"}, -- Aberrus
+    ["s:432258"]={mapID=2200,x=0.2800,y=0.3100,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"}, -- Amirdrassil
+    -- Shadowlands
+    ["s:354462"]={mapID=1533,x=0.4010,y=0.5530,source="https://www.method.gg/guides/the-war-within-season-1-dungeon-entrance-locations"}, -- The Necrotic Wake
+    ["s:354463"]={mapID=1536,x=0.5900,y=0.6500,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"}, -- Plaguefall
+    ["s:354464"]={mapID=1565,x=0.3540,y=0.5420,source="https://www.method.gg/guides/the-war-within-season-1-dungeon-entrance-locations"}, -- Mists of Tirna Scithe
+    ["s:354465"]={mapID=1525,x=0.7800,y=0.4900,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"}, -- Halls of Atonement
+    ["s:354466"]={mapID=1533,x=0.5800,y=0.2900,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"}, -- Spires of Ascension
+    ["s:354467"]={mapID=1536,x=0.5300,y=0.5300,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"}, -- Theater of Pain
+    ["s:354468"]={mapID=1565,x=0.6900,y=0.6600,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"}, -- De Other Side
+    ["s:354469"]={mapID=1525,x=0.5100,y=0.3000,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"}, -- Sanguine Depths
+    ["s:373190"]={mapID=1525,x=0.4600,y=0.4100,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"}, -- Castle Nathria
+    ["s:373191"]={mapID=1543,x=0.6900,y=0.3100,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"}, -- Sanctum of Domination
+    ["s:373192"]={mapID=1970,x=0.8100,y=0.5300,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"}, -- Sepulcher of the First Ones
+    -- Battle for Azeroth
+    ["s:410071"]={mapID=895,x=0.8500,y=0.7900,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"}, -- Freehold
+    ["s:410074"]={mapID=863,x=0.5200,y=0.6600,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"}, -- The Underrot
+    ["s:424167"]={mapID=896,x=0.3400,y=0.1300,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"}, -- Waycrest Manor
+    ["s:424187"]={mapID=862,x=0.4400,y=0.3900,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"}, -- Atal'Dazar
+    ["s:373274"]={mapID=1462,x=0.7300,y=0.3600,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"}, -- Operation: Mechagon
+    -- Legion
+    ["s:393764"]={mapID=634,x=0.6800,y=0.6600,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"}, -- Halls of Valor
+    ["s:410078"]={mapID=650,x=0.5000,y=0.6800,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"}, -- Neltharion's Lair
+    ["s:393766"]={mapID=680,x=0.5100,y=0.6500,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"}, -- Court of Stars
+    ["s:424153"]={mapID=641,x=0.3900,y=0.5300,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"}, -- Black Rook Hold
+    ["s:424163"]={mapID=641,x=0.5900,y=0.3100,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"}, -- Darkheart Thicket
+    ["s:373262"]={mapID=42,x=0.4700,y=0.7000,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"}, -- Return to Karazhan
+    -- Warlords of Draenor
+    ["s:159895"]={mapID=525,x=0.4900,y=0.2400,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"}, -- Bloodmaul Slag Mines
+    ["s:159896"]={mapID=543,x=0.4500,y=0.1300,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"}, -- Iron Docks
+    ["s:159897"]={mapID=535,x=0.4600,y=0.7400,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"}, -- Auchindoun
+    ["s:159898"]={mapID=542,x=0.3557,y=0.3349,source="https://nexttier.pro/guide/midnight-all-dungeons-guide"}, -- Skyreach
+    ["s:159899"]={mapID=539,x=0.3200,y=0.4200,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"}, -- Shadowmoon Burial Grounds
+    ["s:159900"]={mapID=543,x=0.5500,y=0.3200,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"}, -- Grimrail Depot
+    ["s:159901"]={mapID=543,x=0.5900,y=0.4500,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"}, -- The Everbloom
+    -- Mists of Pandaria
+    ["s:131204"]={mapID=371,x=0.5600,y=0.5800,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"}, -- Temple of the Jade Serpent
+    ["s:131205"]={mapID=376,x=0.3600,y=0.6900,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"}, -- Stormstout Brewery
+    ["s:131206"]={mapID=379,x=0.3700,y=0.4800,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"}, -- Shado-Pan Monastery
+    ["s:131222"]={mapID=390,x=0.7900,y=0.3400,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"}, -- Mogu'shan Palace
+    ["s:131228"]={mapID=388,x=0.3500,y=0.8200,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"}, -- Siege of Niuzao Temple
+    ["s:131229"]={mapID=18,x=0.8230,y=0.3340,source="https://www.wowhead.com/guide/dungeon-entrances-wow-eastern-kingdoms"}, -- Scarlet Monastery (shared exterior)
+    ["s:131231"]={mapID=18,x=0.8230,y=0.3340,source="https://www.wowhead.com/guide/dungeon-entrances-wow-eastern-kingdoms"}, -- Scarlet Halls (shared exterior)
+    ["s:131232"]={mapID=22,x=0.6900,y=0.7300,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"}, -- Scholomance
+    -- Mage travel spells (documented landmarks, not measured arrivals)
+    ["s:3561"]={mapID=84,x=0.4635,y=0.9024,source="https://warcraft.wiki.gg/wiki/Teleport%3A_Stormwind"}, -- Stormwind
+    ["s:3562"]={mapID=87,x=0.2552,y=0.0843,source="https://warcraft.wiki.gg/wiki/Teleport%3A_Ironforge"}, -- Ironforge
+    ["s:3566"]={mapID=88,x=0.2222,y=0.1687,source="https://warcraft.wiki.gg/wiki/Teleport%3A_Thunder_Bluff"}, -- Thunder Bluff
+    ["s:3567"]={mapID=85,x=0.5711,y=0.8982,source="https://warcraft.wiki.gg/wiki/Teleport%3A_Orgrimmar"}, -- Orgrimmar
+    ["s:32271"]={mapID=103,x=0.4762,y=0.5983,source="https://warcraft.wiki.gg/wiki/Teleport%3A_Exodar"}, -- Exodar
+    ["s:53140"]={mapID=125,x=0.5593,y=0.4680,source="https://warcraft.wiki.gg/wiki/Teleport%3A_Dalaran_-_Northrend"}, -- Dalaran - Northrend
+    ["s:224869"]={mapID=627,x=0.6093,y=0.4473,source="https://warcraft.wiki.gg/wiki/Teleport%3A_Dalaran_-_Broken_Isles"}, -- Dalaran - Broken Isles
 }
 local function ordinary(v)
     return not issecretvalue or not issecretvalue(v)
