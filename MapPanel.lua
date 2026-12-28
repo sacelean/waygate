@@ -239,7 +239,7 @@ function WG:MakeMapRow(index)
     action:SetScript("PreClick",function(button)
         local entry=button.entry
         if not entry or not entry.hearthstoneGroup or InCombatLockdown() then return end
-        local chosen=WG:ChooseHearthstoneVariant(entry)
+        local chosen=WG:ChooseHearthstoneVariant(entry,true)
         if chosen then setTeleportAction(button,chosen) end
     end)
     local image = action:CreateTexture(nil, "ARTWORK")
@@ -352,7 +352,7 @@ function WG:RefreshMapPanel()
             -- randomly when the player uses this shared hearthstone row.
             local target=e
             if e.hearthstoneGroup then
-                target=self:ChooseHearthstoneVariant(e)
+                target=self:ChooseHearthstoneVariant(e,false)
             end
             if target then setTeleportAction(w.action,target) end
             w.action.entry=e; w.favorite.entry=e
