@@ -17,9 +17,11 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y lua5.4
       - name: Validate Lua syntax
-        run: luac -p Data.lua Discovery.lua Core.lua MapPanel.lua tests/test_discovery.lua
+        run: luac -p Data.lua Discovery.lua Core.lua MapPanel.lua tests/test_discovery.lua tests/test_core_startup.lua
       - name: Test character discovery
         run: lua tests/test_discovery.lua
+      - name: Test map-tab initialization
+        run: lua tests/test_core_startup.lua
       - name: Build and verify
         run: bash scripts/publish.sh --check
       - name: Verify install in temporary game directory
