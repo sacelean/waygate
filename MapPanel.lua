@@ -27,6 +27,7 @@ end
 -- during PreClick and update the action before Blizzard executes it.
 local function setTeleportAction(button, entry)
     local actionType=entry.spell and "spell" or entry.toy and "toy" or "item"
+    button:SetAttribute("macrotext",nil)
     button:SetAttribute("type",actionType)
     button:SetAttribute("spell",entry.spell)
     button:SetAttribute("toy",entry.toy)
@@ -244,9 +245,14 @@ function WG:MakeMapRow(index)
     action:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight","ADD")
     action:SetScript("PreClick",function(button)
         local entry=button.entry
-        if not entry or not entry.hearthstoneGroup or InCombatLockdown() then return end
-        local chosen=WG:ChooseHearthstoneVariant(entry,true)
-        if chosen then setTeleportAction(button,chosen) end
+        if not entry or InCombatLockdown() then return end
+        if entry.hearthstoneGroup then
+            local chosen=WG:ChooseHearthstoneVariant(entry,true)
+            if chosen then setTeleportAction(button,chosen) end
+        else
+            setTeleportAction(button,entry)
+            WG:PrepareEquipmentClick(button,entry)
+        end
     end)
     local image = action:CreateTexture(nil, "ARTWORK")
     image:SetSize(22, 22)
@@ -287,6 +293,9 @@ function WG:MakeMapRow(index)
             GameTooltip:AddLine(#b.entry.variants.." apariencias desbloqueadas",0.7,0.7,0.7)
         else
             GameTooltip:AddLine(b.entry.zoneName or "Destino variable",0.6,0.8,1)
+        end
+        if b.entry.item and not b.entry.hearthstoneGroup then
+            GameTooltip:AddLine("Si requiere equiparse, pulsa de nuevo cuando esté listo.",0.7,0.7,0.7,true)
         end
         if not WG:IsAvailable(b.entry) then GameTooltip:AddLine("No disponible", 1, 0.4, 0.4) end
         GameTooltip:Show()
