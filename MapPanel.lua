@@ -164,11 +164,9 @@ function WG:InitializeMapPanel()
     -- Dynamically added tabs do not receive Blizzard's initial selection
     -- pass if the quest page was already active before addon loading.
     -- Explicitly start unselected and follow every native mode change.
-    tab:SetChecked(log.displayMode == self.mapMode)
-    hooksecurefunc(log, "SetDisplayMode", function(frame)
-        if WG.mapTab then
-            WG.mapTab:SetChecked(frame.displayMode == WG.mapMode)
-        end
+    self:UpdateMapTabVisual()
+    hooksecurefunc(log, "SetDisplayMode", function()
+        WG:UpdateMapTabVisual()
     end)
     panel:HookScript("OnShow",function() WG:RefreshMapPanel() end)
     hooksecurefunc(log,"ValidateTabs",function() WG:PositionMapTab() end)
@@ -176,6 +174,24 @@ function WG:InitializeMapPanel()
     log:HookScript("OnShow",function() WG:SyncMapPanel() end)
     self:PositionMapTab()
     self:SyncMapPanel()
+end
+
+-- Keep the same native selected-frame glow as the other map tabs, but
+-- tint the Waygate artwork as a monochrome Blizzard-style gold glyph.
+function WG:UpdateMapTabVisual()
+    if not self.mapTab then return end
+    local active=WorldMapFrame and WorldMapFrame.QuestLog
+        and WorldMapFrame.QuestLog.displayMode==self.mapMode
+    self.mapTab:SetChecked(active and true or false)
+    local icon=self.mapTab.Icon
+    if icon then
+        icon:SetDesaturated(true)
+        if active then
+            icon:SetVertexColor(1.0,0.82,0.22,1)
+        else
+            icon:SetVertexColor(0.65,0.65,0.65,1)
+        end
+    end
 end
 
 function WG:SyncMapPanel()
@@ -186,7 +202,7 @@ function WG:SyncMapPanel()
         log:SetDisplayMode(QuestLogDisplayMode.Quests)
     end
     self.mapTab:SetShown(enabled and true or false)
-    self.mapTab:SetChecked(enabled and log.displayMode == self.mapMode)
+    self:UpdateMapTabVisual()
     self:PositionMapTab()
     if enabled and log.displayMode==self.mapMode and self.mapPanel:IsShown() then
         self:RefreshMapPanel()
