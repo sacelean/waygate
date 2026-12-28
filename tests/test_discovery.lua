@@ -57,7 +57,12 @@ local function keys()
 end
 WG:DiscoverTeleports()
 local got=keys()
-assert(#WG.entries==7,"expected seven discovered teleports")
+if #WG.entries~=7 then
+    local identifiers={}
+    for key in pairs(got) do identifiers[#identifiers+1]=key end
+    table.sort(identifiers)
+    error("Expected seven, got "..#WG.entries..": "..table.concat(identifiers,", "))
+end
 assert(got["s:3561"] and got["s:999001"],"known and name-discovered spell")
 assert(got["s:888777"],"dungeon portal with non-teleport name discovered from description")
 assert(not got["s:11417"],"unknown learned spell must be absent")
