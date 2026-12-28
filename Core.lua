@@ -8,29 +8,56 @@ local function startup()
         if TC.db[key] == nil then TC.db[key] = type(value)=="table" and {} or value end
     end
     TC.candidates=TC.entries
-    TC:DiscoverTeleports()
+    -- Mount the map tab independently from discovery. A scan failure must
+    -- never prevent the map interface from being initialized.
+    TC:WatchWorldMap()
     TC:AttachIntegration()
+    TC:ScheduleDiscovery()
 end
 
 TC.event = CreateFrame("Frame")
-for _,event in ipairs({
-    "ADDON_LOADED", "PLAYER_ENTERING_WORLD", "SPELLS_CHANGED",
-    "BAG_UPDATE_DELAYED", "TOYS_UPDATED", "PLAYER_REGEN_ENABLED",
+-- Some optional events change between Retail client builds.
+-- An unsupported event must not abort loading the entire addon.
+local optionalEvents={
+    "SPELLS_CHANGED", "BAG_UPDATE_DELAYED", "TOYS_UPDATED",
     "PLAYER_EQUIPMENT_CHANGED", "LEARNED_SPELL_IN_TAB", "SPELL_TEXT_UPDATE",
     "PLAYER_SPECIALIZATION_CHANGED", "SKILL_LINES_CHANGED",
     "TRADE_SKILL_LIST_UPDATE", "NEW_TOY_ADDED",
     "ACHIEVEMENT_EARNED", "UPDATE_FACTION", "GET_ITEM_INFO_RECEIVED"
-}) do
-    TC.event:RegisterEvent(event)
+}
+TC.event:RegisterEvent("ADDON_LOADED")
+TC.event:RegisterEvent("PLAYER_ENTERING_WORLD")
+TC.event:RegisterEvent("PLAYER_REGEN_ENABLED")
+for _,event in ipairs(optionalEvents) do
+    local isValid=not C_EventUtils or not C_EventUtils.IsEventValid
+        or C_EventUtils.IsEventValid(event)
+    if isValid then
+        pcall(TC.event.RegisterEvent,TC.event,event)
+    end
+end
+
+-- Map loading can be lazy, and Blizzard_WorldMap may already be loaded
+-- before Waygate registers ADDON_LOADED. Bind to the actual map frame too.
+function TC:WatchWorldMap()
+    local map=WorldMapFrame
+    if not map or self.mapWatchFrame==map then return end
+    self.mapWatchFrame=map
+    map:HookScript("OnShow",function()
+        TC:AttachIntegration()
+    end)
 end
 TC.event:SetScript("OnEvent",function(_,event,arg)
     if event=="ADDON_LOADED" then
         if arg==name then startup()
-        elseif TC.db and arg=="Blizzard_WorldMap" then TC:AttachIntegration() end
+        elseif TC.db and arg=="Blizzard_WorldMap" then
+            TC:WatchWorldMap()
+            TC:AttachIntegration()
+        end
         return
     end
     if not TC.db then return end
     if event=="PLAYER_ENTERING_WORLD" or event=="PLAYER_REGEN_ENABLED" then
+        TC:WatchWorldMap()
         TC:AttachIntegration()
     end
     TC:ScheduleDiscovery()
