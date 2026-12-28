@@ -1,3 +1,8 @@
+## 0.3.4
+
+- Localización automática de textos de interfaz, tooltips y mensajes de equipamiento para los idiomas de Retail, con inglés como respaldo.
+- Ampliadas las heurísticas de detección de nombres y descripciones localizados.
+
 ## 0.3.3
 
 - Eliminado el botón Todos; Favoritos utiliza una casilla nativa de Blizzard con estado visible. El buscador conserva su propio control de borrado.
