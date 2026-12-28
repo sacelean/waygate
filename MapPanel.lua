@@ -109,17 +109,16 @@ function WG:InitializeMapPanel()
         WG:RefreshMapPanel()
     end)
     reset:SetPoint("LEFT",star,"RIGHT",4,0)
-    local filter=smallButton(panel,"Dispon.",62,function()
-        WG.db.hideMissing=not WG.db.hideMissing
-        WG:RefreshMapPanel()
+    local refresh=smallButton(panel,"Actualizar",76,function()
+        WG:ScheduleDiscovery()
     end)
-    filter:SetPoint("TOPRIGHT",-14,-49)
-    filter:SetScript("OnEnter",function(self)
+    refresh:SetPoint("TOPRIGHT",-14,-49)
+    refresh:SetScript("OnEnter",function(self)
         GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
-        GameTooltip:SetText(WG.db.hideMissing and "Mostrar también destinos no disponibles" or "Mostrar solo destinos disponibles")
+        GameTooltip:SetText("Volver a detectar los teletransportes del personaje")
         GameTooltip:Show()
     end)
-    filter:SetScript("OnLeave",function() GameTooltip:Hide() end)
+    refresh:SetScript("OnLeave",function() GameTooltip:Hide() end)
     -- The same native ScrollFrameTemplate used by MapLegendFrame.xml.
     local scroll=CreateFrame("ScrollFrame","WaygateWorldMapScroll",panel,"ScrollFrameTemplate")
     scroll.scrollBarX=8
@@ -264,7 +263,7 @@ function WG:RefreshMapPanel()
     for _, entry in ipairs(self.entries) do
         local available = self:IsAvailable(entry)
         local matching = query == "" or contains(self:Name(entry),query) or contains(entry.zoneName,query) or contains(entry.continent,query)
-        if matching and (not self.db.hideMissing or available) and (not self.mapFavoritesOnly or self.db.favorites[entry.key]) then
+        if matching and available and (not self.mapFavoritesOnly or self.db.favorites[entry.key]) then
             local group = byContinent[entry.continentKey]
             if not group then
                 group={name=entry.continent,zones={},zoneNames={}}
