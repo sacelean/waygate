@@ -1,4 +1,5 @@
 local _, WG = ...
+local L = WG.L or setmetatable({}, {__index=function(_,key) return key end})
 -- Character-specific transaction, persisted across loading screens/reloads.
 local slots={INVTYPE_HEAD={1},INVTYPE_NECK={2},INVTYPE_SHOULDER={3},INVTYPE_BODY={4},INVTYPE_CHEST={5},INVTYPE_ROBE={5},INVTYPE_WAIST={6},INVTYPE_LEGS={7},INVTYPE_FEET={8},INVTYPE_WRIST={9},INVTYPE_HAND={10},INVTYPE_FINGER={11,12},INVTYPE_TRINKET={13,14},INVTYPE_CLOAK={15}}
 local function say(msg) print("|cffffd060Waygate:|r "..msg) end
@@ -17,7 +18,7 @@ function WG:RestoreTeleportEquipment()
     if not p or not p.restore or InCombatLockdown() then return end
     if equipped(p.slot)~=p.item then clear(self); return end
     if not p.original then
-        say("La ranura estaba vacía. Retira el objeto de teletransporte manualmente.")
+        say(L.EMPTY_SLOT)
         clear(self); return
     end
     if p.warned then return end
@@ -28,7 +29,7 @@ function WG:RestoreTeleportEquipment()
         if equipped(p.slot)~=p.item then clear(self)
         else
             p.warned=true
-            say("No se pudo restaurar el equipo automáticamente. Pulsa de nuevo el destino para restaurarlo.")
+            say(L.RESTORE_FAIL)
         end
     end)
 end
@@ -44,12 +45,12 @@ function WG:PrepareEquipmentClick(button,entry)
                 return
             else
                 button:SetAttribute("type",nil)
-                say("Restaura primero el equipo del teletransporte anterior.")
+                say(L.RESTORE_FIRST)
                 return
             end
         elseif entry.item~=p.item then
             button:SetAttribute("type",nil)
-            say("Termina el teletransporte anterior o restaura su equipo manualmente.")
+            say(L.FINISH_FIRST)
             return
         elseif equipped(p.slot)==p.item then
             p.attempted=true
@@ -71,7 +72,7 @@ function WG:PrepareEquipmentClick(button,entry)
     -- Avoid replacing an item whose exact link has not loaded.
     if equipped(slot) and not original then
         button:SetAttribute("type",nil)
-        say("Espera a que se cargue la información del equipo.")
+        say(L.LOAD_WAIT)
         return
     end
     local _,spell=C_Item.GetItemSpell(entry.item)
@@ -79,7 +80,7 @@ function WG:PrepareEquipmentClick(button,entry)
     self.db.temporaryEquipment={character=character(),slot=slot,item=entry.item,original=original,spell=spell}
     button:SetAttribute("type","macro")
     button:SetAttribute("macrotext","/equipslot "..slot.." item:"..entry.item)
-    say("Objeto preparado. Cuando termine su reutilización, pulsa otra vez para viajar.")
+    say(L.EQUIP_READY)
 end
 local frame=CreateFrame("Frame")
 for _,event in ipairs({"UNIT_SPELLCAST_SUCCEEDED","UNIT_SPELLCAST_FAILED","UNIT_SPELLCAST_INTERRUPTED","PLAYER_ENTERING_WORLD","PLAYER_REGEN_ENABLED","PLAYER_EQUIPMENT_CHANGED"}) do frame:RegisterEvent(event) end
