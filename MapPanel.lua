@@ -236,7 +236,12 @@ function WG:MakeMapRow(index)
     headingText:SetWordWrap(false)
     local action = CreateFrame("Button", nil, parent, "SecureActionButtonTemplate")
     action:SetHeight(29)
+    -- Secure actions must agree with the registered click phase, regardless
+    -- of the player's global ActionButtonUseKeyDown setting.
+    action:EnableMouse(true)
     action:RegisterForClicks("LeftButtonUp")
+    action:SetAttribute("useOnKeyDown",false)
+    action:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight","ADD")
     action:SetScript("PreClick",function(button)
         local entry=button.entry
         if not entry or not entry.hearthstoneGroup or InCombatLockdown() then return end
@@ -254,6 +259,7 @@ function WG:MakeMapRow(index)
     local cd = CreateFrame("Cooldown", nil, action, "CooldownFrameTemplate")
     cd:SetAllPoints(image)
     cd:SetDrawEdge(false)
+    cd:EnableMouse(false)
     -- A native checkbox avoids the unsupported star glyph in WoW fonts.
     local favorite = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
     favorite:SetSize(23, 23)
