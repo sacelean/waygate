@@ -1,79 +1,280 @@
 local _, TC = ...
--- Original, small starter catalogue. Spell/item IDs are public game identifiers.
--- Add new entries using: { spell=123, zone=84 } or { item=6948, home=true }.
--- Runtime map hierarchy and localized names come from Blizzard C_Map.
+-- Public game identifiers; zone is the outdoor arrival map.
 TC.entries = {
-    -- Independently verified Mythic+ destination spell IDs (Wowhead / Blizzard map IDs).
-    { spell=445269, zone=2248 }, -- The Stonevault (Ringing Deeps)
-    { spell=445416, zone=2255 }, -- City of Threads (Azj-Kahet)
-    { spell=445417, zone=2255 }, -- Ara-Kara (Azj-Kahet)
-    { spell=393256, zone=2022 }, -- Ruby Life Pools (Waking Shores)
-    { spell=393279, zone=2024 }, -- Azure Vault (Azure Span)
-    { spell=393262, zone=2023 }, -- Nokhud Offensive (Ohn'ahran Plains)
-    { spell=3561, zone=84, class="MAGE", faction="Alliance" }, -- Stormwind
-    { spell=10059, zone=84, class="MAGE", faction="Alliance" }, -- Portal: Stormwind
-    { spell=3562, zone=87, class="MAGE", faction="Alliance" }, -- Ironforge
+    { item=6948, home=true },
+    { item=22589, zone=42 },
+    { item=22630, zone=42 },
+    { item=22631, zone=42 },
+    { item=22632, zone=42 },
+    { item=28585, variable=true },
+    { item=32757, zone=104 },
+    { item=37863, zone=243 },
+    { item=40585, zone=125 },
+    { item=40586, zone=125 },
+    { item=44934, zone=125 },
+    { item=44935, zone=125 },
+    { item=45688, zone=125 },
+    { item=45689, zone=125 },
+    { item=45690, zone=125 },
+    { item=45691, zone=125 },
+    { item=46874, zone=118 },
+    { item=48954, zone=125 },
+    { item=48955, zone=125 },
+    { item=48956, zone=125 },
+    { item=48957, zone=125 },
+    { item=50287, zone=210 },
+    { item=51557, zone=125 },
+    { item=51558, zone=125 },
+    { item=51559, zone=125 },
+    { item=51560, zone=125 },
+    { item=52251, zone=125 },
+    { item=58487, zone=207 },
+    { item=63206, zone=84 },
+    { item=63207, zone=85 },
+    { item=63352, zone=84 },
+    { item=63353, zone=85 },
+    { item=63378, zone=245 },
+    { item=63379, zone=245 },
+    { item=64457, variable=true },
+    { item=65274, zone=85 },
+    { item=65360, zone=84 },
+    { item=95050, zone=499 },
+    { item=95051, zone=499 },
+    { item=103678, zone=554 },
+    { item=118662, zone=525 },
+    { item=118663, zone=539 },
+    { item=118907, zone=499 },
+    { item=118908, zone=499 },
+    { item=128353, variable=true },
+    { item=132523, variable=true },
+    { item=139590, zone=25 },
+    { item=139599, zone=627 },
+    { item=142469, zone=42 },
+    { item=144341, variable=true },
+    { item=144391, zone=499 },
+    { item=144392, zone=499 },
+    { item=166559, zone=1165 },
+    { item=166560, zone=1161 },
+    { item=180817, zone=1543 },
+    { item=193000, variable=true },
+    { item=202046, zone=942 },
+    { item=234389, zone=2406 },
+    { item=238727, variable=true },
+    { item=252607, zone=2437 },
+    { spell=556, home=true, class="SHAMAN" },
+    { spell=3561, zone=84, class="MAGE", faction="Alliance" },
+    { spell=3562, zone=87, class="MAGE", faction="Alliance" },
+    { spell=3563, zone=90, class="MAGE", faction="Horde" },
+    { spell=3565, zone=62, class="MAGE", faction="Alliance" },
+    { spell=3566, zone=88, class="MAGE", faction="Horde" },
+    { spell=3567, zone=85, class="MAGE", faction="Horde" },
+    { spell=10059, zone=84, class="MAGE", faction="Alliance" },
     { spell=11416, zone=87, class="MAGE", faction="Alliance" },
-    { spell=3565, zone=62, class="MAGE", faction="Alliance" }, -- Darnassus
-    { spell=11419, zone=62, class="MAGE", faction="Alliance" },
-    { spell=32271, zone=103, class="MAGE", faction="Alliance" }, -- Exodar
-    { spell=32266, zone=103, class="MAGE", faction="Alliance" },
-    { spell=3567, zone=85, class="MAGE", faction="Horde" }, -- Orgrimmar
     { spell=11417, zone=85, class="MAGE", faction="Horde" },
-    { spell=3563, zone=90, class="MAGE", faction="Horde" }, -- Undercity
     { spell=11418, zone=90, class="MAGE", faction="Horde" },
-    { spell=3566, zone=88, class="MAGE", faction="Horde" }, -- Thunder Bluff
+    { spell=11419, zone=62, class="MAGE", faction="Alliance" },
     { spell=11420, zone=88, class="MAGE", faction="Horde" },
-    { spell=32272, zone=110, class="MAGE", faction="Horde" }, -- Silvermoon
+    { spell=32266, zone=103, class="MAGE", faction="Alliance" },
     { spell=32267, zone=110, class="MAGE", faction="Horde" },
-    { spell=53140, zone=125, class="MAGE" }, -- Dalaran (Northrend)
-    { spell=53142, zone=125, class="MAGE" },
-    { spell=120145, zone=627, class="MAGE" }, -- Dalaran (Broken Isles)
-    { spell=120146, zone=627, class="MAGE" },
-    { spell=33690, zone=111, class="MAGE", faction="Alliance" }, -- Shattrath
+    { spell=32271, zone=103, class="MAGE", faction="Alliance" },
+    { spell=32272, zone=110, class="MAGE", faction="Horde" },
+    { spell=33690, zone=111, class="MAGE", faction="Alliance" },
     { spell=33691, zone=111, class="MAGE", faction="Alliance" },
     { spell=35715, zone=111, class="MAGE", faction="Horde" },
     { spell=35717, zone=111, class="MAGE", faction="Horde" },
-    { spell=193753, zone=715, class="DRUID" }, -- Dreamwalk
-    { spell=50977, zone=648, class="DEATHKNIGHT" }, -- Death Gate
-    { spell=126892, zone=709, class="MONK" }, -- Zen Pilgrimage
-    { spell=193759, zone=734, class="MAGE" }, -- Hall of the Guardian
-    { spell=556, home=true, class="SHAMAN" }, -- Astral Recall
-    { item=6948, home=true }, -- Hearthstone
-    { toy=54452, home=true }, -- Ethereal Portal
-    { toy=64488, home=true }, -- The Innkeeper's Daughter
-    { toy=162973, home=true }, -- Greatfather Winter's Hearthstone
-    { toy=163045, home=true }, -- Headless Horseman's Hearthstone
-    { toy=165669, home=true }, -- Lunar Elder's Hearthstone
-    { toy=165670, home=true }, -- Peddlefeet's Lovely Hearthstone
-    { toy=165802, home=true }, -- Noble Gardener's Hearthstone
-    { toy=166746, home=true }, -- Fire Eater's Hearthstone
-    { toy=166747, home=true }, -- Brewfest Reveler's Hearthstone
-    { toy=172179, home=true }, -- Eternal Traveler's Hearthstone
-    { toy=188952, home=true }, -- Dominated Hearthstone
-    { toy=190196, home=true }, -- Enlightened Hearthstone
-    { toy=190237, home=true }, -- Broker Translocation Matrix
-    { toy=193588, home=true }, -- Timewalker's Hearthstone
-    { toy=200630, home=true }, -- Ohn'ir Windsage's Hearthstone
-    { toy=206195, home=true }, -- Path of the Naaru
-    { toy=208704, home=true }, -- Deepdweller's Earth Hearthstone
-    { toy=209035, home=true }, -- Hearthstone of the Flame
-    { toy=212337, home=true }, -- Stone of the Hearth
-    { toy=230850, home=true }, -- Delver's Dirigible hearthstone
-    -- Engineering devices, discovered only when actually owned.
-    -- Random destinations retain their continent; they are not assigned an
-    -- invented single destination zone.
-    { toy=48933, continentMap=113, variable=true }, -- Northrend
-    { toy=87215, continentMap=424, variable=true }, -- Pandaria
-    { toy=172924, continentMap=1550, variable=true }, -- Shadowlands
-    { toy=198156, continentMap=1978, variable=true }, -- Dragon Isles
-    { toy=221966, continentMap=2274, variable=true }, -- Khaz Algar
-    { item=168807, continentMap=876, variable=true }, -- Kul Tiras wormhole
-    { item=168808, continentMap=875, variable=true }, -- Zandalar wormhole
-    -- Equipped or bagged teleport equipment; never auto-equipped.
-    { item=65360, zone=84 }, -- Alliance guild cloak (Stormwind)
-    { item=65274, zone=85 }, -- Horde guild cloak (Orgrimmar)
-    { item=139599, zone=627 }, -- Empowered Kirin Tor ring (Legion Dalaran)
-    { item=52251, zone=125 }, -- Jaina's Locket (Northrend Dalaran)
-
+    { spell=49358, zone=51 },
+    { spell=49359, zone=70 },
+    { spell=49360, zone=70 },
+    { spell=49361, zone=51 },
+    { spell=50977, zone=648, class="DEATHKNIGHT" },
+    { spell=53140, zone=125, class="MAGE" },
+    { spell=53142, zone=125, class="MAGE" },
+    { spell=88342, zone=245 },
+    { spell=88344, zone=245 },
+    { spell=88345, zone=245 },
+    { spell=88346, zone=245 },
+    { spell=120145, zone=25 },
+    { spell=120146, zone=25 },
+    { spell=126892, zone=709, class="MONK" },
+    { spell=131204, zone=371 },
+    { spell=131205, zone=376 },
+    { spell=131206, zone=379 },
+    { spell=131222, zone=390 },
+    { spell=131225, zone=1530 },
+    { spell=131228, zone=388 },
+    { spell=131229, zone=18 },
+    { spell=131231, zone=18 },
+    { spell=131232, zone=22 },
+    { spell=132620, zone=1530 },
+    { spell=132621, zone=1530 },
+    { spell=132626, zone=1530 },
+    { spell=132627, zone=1530 },
+    { spell=159895, zone=525 },
+    { spell=159896, zone=543 },
+    { spell=159897, zone=535 },
+    { spell=159898, zone=542 },
+    { spell=159899, zone=539 },
+    { spell=159900, zone=543 },
+    { spell=159901, zone=543 },
+    { spell=159902, zone=36 },
+    { spell=176242, zone=624 },
+    { spell=176244, zone=624 },
+    { spell=176246, zone=622 },
+    { spell=176248, zone=622 },
+    { spell=193753, zone=715, class="DRUID" },
+    { spell=193759, zone=734, class="MAGE" },
+    { spell=224869, zone=627 },
+    { spell=224871, zone=627 },
+    { spell=265225, variable=true },
+    { spell=281400, zone=1161 },
+    { spell=281402, zone=1165 },
+    { spell=281403, zone=1161 },
+    { spell=281404, zone=1165 },
+    { spell=312372, variable=true },
+    { spell=344587, zone=1670 },
+    { spell=344597, zone=1670 },
+    { spell=354462, zone=1533 },
+    { spell=354463, zone=1536 },
+    { spell=354464, zone=1565 },
+    { spell=354465, zone=1525 },
+    { spell=354466, zone=1533 },
+    { spell=354467, zone=1536 },
+    { spell=354468, zone=1565 },
+    { spell=354469, zone=1525 },
+    { spell=367416, zone=2371 },
+    { spell=373190, zone=1525 },
+    { spell=373191, zone=1543 },
+    { spell=373192, zone=1970 },
+    { spell=373262, zone=42 },
+    { spell=373274, zone=1462 },
+    { spell=393222, zone=15 },
+    { spell=393256, zone=2022 },
+    { spell=393262, zone=2023 },
+    { spell=393267, zone=2024 },
+    { spell=393273, zone=2025 },
+    { spell=393276, zone=2022 },
+    { spell=393279, zone=2024 },
+    { spell=393283, zone=2025 },
+    { spell=393764, zone=634 },
+    { spell=393766, zone=680 },
+    { spell=395277, zone=2112 },
+    { spell=395289, zone=2112 },
+    { spell=410071, zone=895 },
+    { spell=410074, zone=863 },
+    { spell=410078, zone=650 },
+    { spell=410080, zone=1527 },
+    { spell=424142, zone=203 },
+    { spell=424153, zone=641 },
+    { spell=424163, zone=641 },
+    { spell=424167, zone=896 },
+    { spell=424187, zone=862 },
+    { spell=424197, zone=2025 },
+    { spell=432254, zone=2025 },
+    { spell=432257, zone=2133 },
+    { spell=432258, zone=2200 },
+    { spell=445269, zone=2214 },
+    { spell=445414, zone=2215 },
+    { spell=445416, zone=2255 },
+    { spell=445417, zone=2255 },
+    { spell=445418, zone=1161 },
+    { spell=445424, zone=241 },
+    { spell=445440, zone=2248 },
+    { spell=445441, zone=2214 },
+    { spell=445443, zone=2339 },
+    { spell=445444, zone=2215 },
+    { spell=446534, zone=2339 },
+    { spell=446540, zone=2339 },
+    { spell=464256, zone=895 },
+    { spell=467553, zone=862 },
+    { spell=467555, zone=862 },
+    { spell=1216786, zone=2214 },
+    { spell=1226482, zone=2346 },
+    { spell=1237215, zone=2371 },
+    { spell=1238686, variable=true },
+    { spell=1239155, zone=2371 },
+    { spell=1254400, zone=2395 },
+    { spell=1254551, zone=882 },
+    { spell=1254555, zone=118 },
+    { spell=1254559, zone=2437 },
+    { spell=1254563, zone=2405 },
+    { spell=1254572, zone=2424 },
+    { spell=1259190, zone=2393 },
+    { spell=1259194, zone=2393 },
+    { spell=1286801, zone=2413 },
+    { spell=1286804, zone=2405 },
+    { spell=1286807, zone=2437 },
+    { spell=1286809, zone=2393 },
+    { spell=1286812, zone=2509 },
+    { spell=1286828, zone=864 },
+    { spell=1286831, zone=862 },
+    { spell=1326003, zone=2587 },
+    { spell=1326101, zone=207 },
+    { toy=18984, zone=83 },
+    { toy=18986, zone=71 },
+    { toy=30542, zone=109 },
+    { toy=30544, zone=105 },
+    { toy=43824, zone=125 },
+    { toy=48933, continentMap=113, variable=true },
+    { toy=54452, home=true },
+    { toy=64488, home=true },
+    { toy=87215, continentMap=424, variable=true },
+    { toy=93672, home=true },
+    { toy=95567, zone=504 },
+    { toy=95568, zone=504 },
+    { toy=110560, variable=true },
+    { toy=112059, continentMap=572, variable=true },
+    { toy=129929, variable=true },
+    { toy=140192, zone=627 },
+    { toy=140324, zone=680 },
+    { toy=141605, variable=true },
+    { toy=151016, zone=104 },
+    { toy=151652, continentMap=905, variable=true },
+    { toy=162973, home=true },
+    { toy=163045, home=true },
+    { toy=165669, home=true },
+    { toy=165670, home=true },
+    { toy=165802, home=true },
+    { toy=166746, home=true },
+    { toy=166747, home=true },
+    { toy=168807, continentMap=876, variable=true },
+    { toy=168808, continentMap=875, variable=true },
+    { toy=168907, home=true },
+    { toy=172179, home=true },
+    { toy=172924, continentMap=1550, variable=true },
+    { toy=180290, home=true },
+    { toy=182773, home=true },
+    { toy=183716, home=true },
+    { toy=184353, home=true },
+    { toy=188952, home=true },
+    { toy=190196, home=true },
+    { toy=190237, home=true },
+    { toy=193588, home=true },
+    { toy=198156, continentMap=1978, variable=true },
+    { toy=200630, home=true },
+    { toy=206195, home=true },
+    { toy=208704, home=true },
+    { toy=209035, home=true },
+    { toy=210455, home=true },
+    { toy=211788, zone=217 },
+    { toy=212337, home=true },
+    { toy=221966, continentMap=2274, variable=true },
+    { toy=228940, home=true },
+    { toy=230850, variable=true },
+    { toy=235016, home=true },
+    { toy=236687, home=true },
+    { toy=243056, zone=2339 },
+    { toy=245970, home=true },
+    { toy=246565, home=true },
+    { toy=248485, continentMap=2437, variable=true },
+    { toy=253629, zone=2541 },
+    { toy=257736, home=true },
+    { toy=263489, home=true },
+    { toy=263933, home=true },
+    { toy=264367, home=true },
+    { toy=265100, home=true },
+    { toy=266370, zone=2437 },
+    { toy=276371, variable=true },
+    { toy=281136, home=true },
+    { toy=281615, home=true },
+    { toy=288912, home=true },
 }
