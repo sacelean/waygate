@@ -121,7 +121,7 @@ WorldMapFrame={
         activePin={
             IsShown=function(self) return self.shown end,
             Show=function(self) self.shown=true end,
-            rim={SetAlpha=function() end},
+            rim={SetAlpha=function() error("Static marker must not change opacity during refresh") end},
         }
         return activePin
     end,
@@ -159,7 +159,7 @@ local function texture()
         SetSize=function(self,w,h) self.width=w; self.height=h end,
         SetPoint=function() end,
         SetTexture=function(self,path) self.path=path end,
-        SetAlpha=function() end,
+        SetAlpha=function(self,alpha) self.alpha=alpha end,
     }
 end
 function mock:UseFrameLevelType(kind) assert(kind=="PIN_FRAME_LEVEL_TOPMOST") end
@@ -176,6 +176,7 @@ WaygateDestinationPinMixin.OnAcquired(mock,{x=.35,y=.33,precision="approximate"}
 assert(mock.rim.path:find("WaygatePinApproximate.tga",1,true))
 WaygateDestinationPinMixin.OnAcquired(mock,{x=.35,y=.33,precision="observed"})
 assert(mock.rim.path:find("WaygatePinObserved.tga",1,true))
+assert(mock.rim.alpha==1,"Precision medallion must remain fully opaque")
 for _,name in ipairs({"WaygatePinApproximate.tga","WaygatePinObserved.tga"}) do
     local file=assert(io.open("Art/"..name,"rb"))
     local bytes=file:read("*a"); file:close()

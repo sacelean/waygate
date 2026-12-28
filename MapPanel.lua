@@ -154,7 +154,6 @@ function WG:InitializeMapPanel()
             end
             toggle("previewIcon",L.PREVIEW_ICON,true)
             toggle("previewRight",L.PREVIEW_RIGHT,true)
-            toggle("previewPulse",L.PREVIEW_PULSE,true)
             toggle("previewLearn",L.PREVIEW_LEARN,true)
             toggle("previewWaypoint",L.PREVIEW_WAYPOINT,false)
             root:CreateButton(L.PREVIEW_EXPORT,function() WG:ShowArrivalExport() end)

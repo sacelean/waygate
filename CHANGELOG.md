@@ -1,6 +1,6 @@
 ## 0.5.0
 
-- Refine the destination pin to a compact native-style portal over a smaller round gold or violet ring with a warm gray-brown gradient; soften its optional pulse.
+- Refine the destination pin to a compact native-style portal over a smaller round gold or violet ring with a warm gray-brown gradient. The marker is static; remove the optional animation and its setting.
 
 - Fix destination markers obscured by native map layers: use a topmost Blizzard map pin with a high-contrast frame, native scaling and redraw handling.
 

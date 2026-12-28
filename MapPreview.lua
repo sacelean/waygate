@@ -292,9 +292,8 @@ function WG:UpdateDestinationPin()
         self.previewPinMap=map
     end
     if not pin:IsShown() then pin:Show() end
-    if pin.rim then
-        pin.rim:SetAlpha(self:PreviewOption("previewPulse") and (.94+.06*math.sin(GetTime()*3)) or 1)
-    end
+    -- Keep the precision medallion static. Redraw recovery is independent
+    -- of animation and must continue to run while a preview is active.
 end
 function WG:ShowDestination(e)
     if InCombatLockdown() then return end
