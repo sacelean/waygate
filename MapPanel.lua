@@ -110,17 +110,18 @@ function WG:InitializeMapPanel()
     end)
     search:SetScript("OnEscapePressed",function(box) box:ClearFocus() end)
     self.mapSearch=search
-    local star=smallButton(panel,"Favoritos",112,function()
-        WG.mapFavoritesOnly=not WG.mapFavoritesOnly
+    local star=CreateFrame("CheckButton",nil,panel,"UICheckButtonTemplate")
+    star:SetSize(24,24)
+    star:SetPoint("TOPLEFT",12,-48)
+    local starText=label(star,"GameFontNormalSmall","Favoritos")
+    starText:SetPoint("LEFT",star,"RIGHT",3,0)
+    star:SetHitRectInsets(0,-82,0,0)
+    star:SetChecked(self.mapFavoritesOnly and true or false)
+    star:SetScript("OnClick",function(button)
+        WG.mapFavoritesOnly=button:GetChecked() and true or false
         WG:RefreshMapPanel()
     end)
-    star:SetPoint("TOPLEFT",12,-49)
-    local reset=smallButton(panel,"Todos",64,function()
-        WG.mapFavoritesOnly=false
-        WG.mapSearch:SetText("")
-        WG:RefreshMapPanel()
-    end)
-    reset:SetPoint("LEFT",star,"RIGHT",4,0)
+    self.mapFavoritesButton=star
     local refresh=smallButton(panel,"Actualizar",76,function()
         WG:ScheduleDiscovery()
     end)
