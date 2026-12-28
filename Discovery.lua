@@ -199,12 +199,14 @@ end
 -- Choose a different known hearthstone appearance when possible. This is
 -- called directly before the secure action (out of combat), so each use can
 -- activate a different item/toy. In combat we keep the last prepared action.
-function WG:ChooseHearthstoneVariant(group)
+function WG:ChooseHearthstoneVariant(group, onActivation)
     if not group or not group.hearthstoneGroup or
         not group.variants or #group.variants==0 then return nil end
     local variants=group.variants
     local count=#variants
-    local last=self.lastHearthstoneVariantKey
+    -- Do not count background refreshes as uses. Otherwise an intervening
+    -- automatic discovery could accidentally repeat the previous animation.
+    local last=self.lastUsedHearthstoneVariantKey
     local index=math.random(count)
     if count>1 and last then
         local lastIndex
@@ -217,7 +219,7 @@ function WG:ChooseHearthstoneVariant(group)
         end
     end
     local selected=variants[index]
-    self.lastHearthstoneVariantKey=selected.key
+    if onActivation then self.lastUsedHearthstoneVariantKey=selected.key end
     group.activeVariant=selected
     return selected
 end
