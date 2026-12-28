@@ -183,9 +183,9 @@ function WG:InitializeMapPanel()
             toggle("previewWaypoint",L.PREVIEW_WAYPOINT,false)
             root:CreateButton(L.PREVIEW_EXPORT,function() WG:ShowArrivalExport() end)
     end)
-    -- Same alignment as the quest log: directly above the scrollbar,
-    -- level with the search field and outside the ornamented panel.
-    options:SetPoint("CENTER",panel,"TOPRIGHT",15,-28)
+    -- Match the quest log: place the gear above the panel's upper edge,
+    -- centered over the scrollbar gutter without shortening the track.
+    options:SetPoint("BOTTOM",panel,"TOPRIGHT",15,5)
     options:SetFrameLevel(border:GetFrameLevel()+1)
     options:SetScript("OnEnter",function(b)
         GameTooltip:SetOwner(b,"ANCHOR_RIGHT"); GameTooltip:SetText(L.PREVIEW_OPTIONS); GameTooltip:Show()
@@ -226,8 +226,9 @@ function WG:InitializeMapPanel()
     -- Template offsets are read on OnLoad, prior to these assignments.
     if scroll.ScrollBar then
         scroll.ScrollBar:ClearAllPoints()
-        -- Reserve the top of the track for the native settings gear.
-        scroll.ScrollBar:SetPoint("TOPLEFT",options,"BOTTOMLEFT",0,-5)
+        -- Keep the original full-height scrollbar track independent of
+        -- the header controls, as in the original Waygate sidebar.
+        scroll.ScrollBar:SetPoint("TOPLEFT",panel,"TOPRIGHT",8,2)
         scroll.ScrollBar:SetPoint("BOTTOMLEFT",panel,"BOTTOMRIGHT",8,-4)
     end
     local content=CreateFrame("Frame",nil,scroll)
