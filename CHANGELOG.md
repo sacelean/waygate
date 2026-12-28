@@ -1,3 +1,8 @@
+## 0.3.1
+
+- Corregida la fase de activación de los botones seguros: el clic sobre el destino ejecuta la acción al soltar el botón izquierdo, independientemente de ActionButtonUseKeyDown.
+- El indicador de reutilización no intercepta el ratón; resaltado de la fila al pasar el cursor.
+
 ## 0.2.9
 
 - Atenuado un 28 % el brillo del icono dorado inactivo para integrarlo mejor con las pestañas nativas. El icono seleccionado conserva sus colores originales.
