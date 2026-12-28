@@ -2,13 +2,23 @@
 ## Title: Waygate
 ## Notes: Teleports grouped by continent and destination zone
 ## Notes-esES: Teletransportes organizados por continente y zona de destino
+## Notes-deDE: Teleports nach Kontinent und Zielgebiet
+## Notes-frFR: Téléportations par continent et zone de destination
+## Notes-itIT: Teletrasporti per continente e zona
+## Notes-ptBR: Teleportes por continente e destino
+## Notes-ruRU: Телепорты по континентам и зонам
+## Notes-koKR: 대륙 및 목적지별 순간이동
+## Notes-zhCN: 按大陆和目的地区域分类的传送
+## Notes-zhTW: 依大陸及目的地區域分類的傳送
+## Notes-esMX: Teletransportes organizados por continente y zona de destino
 ## Author: Waygate contributors
-## Version: 0.3.3
+## Version: 0.3.4
 ## SavedVariables: WaygateDB
 ## IconTexture: Interface\AddOns\Waygate\Art\WaygateIcon.tga
 ## X-Category: Map
 ## Retail: true
 
+Locales.lua
 Data.lua
 Discovery.lua
 Core.lua
