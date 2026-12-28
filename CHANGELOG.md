@@ -1,5 +1,7 @@
 ## 0.5.0
 
+- Compact the sidebar header: native quest-log settings gear above the scrollbar, curved return arrow and preview precision between Favorites and Refresh; reclaim one row for destinations.
+
 - Refine the destination pin to a compact native-style portal over a smaller round gold or violet ring with a warm gray-brown gradient. The marker is static; remove the optional animation and its setting.
 
 - Fix destination markers obscured by native map layers: use a topmost Blizzard map pin with a high-contrast frame, native scaling and redraw handling.

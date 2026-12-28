@@ -16,7 +16,7 @@ local function smallButton(parent, title, width, onClick)
     caption:SetText(title)
     b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
     b:SetScript("OnClick", onClick)
-    return b
+    return b,caption
 end
 
 local function contains(source, query)
@@ -116,30 +116,55 @@ function WG:InitializeMapPanel()
     star:SetPoint("TOPLEFT",12,-48)
     local starText=label(star,"GameFontNormalSmall",L.FAVORITES)
     starText:SetPoint("LEFT",star,"RIGHT",3,0)
-    star:SetHitRectInsets(0,-100,0,0)
+    -- Limit the clickable label to its actual width, so it does not
+    -- intercept the nearby return arrow or preview status.
+    star:SetHitRectInsets(0,-math.ceil(starText:GetStringWidth()+4),0,0)
     star:SetChecked(self.mapFavoritesOnly and true or false)
     star:SetScript("OnClick",function(button)
         WG.mapFavoritesOnly=button:GetChecked() and true or false
         WG:RefreshMapPanel()
     end)
     self.mapFavoritesButton=star
-    local refresh=smallButton(panel,L.REFRESH,112,function()
+    local refresh,refreshText=smallButton(panel,L.REFRESH,112,function()
         WG:ScheduleDiscovery()
     end)
-    refresh:SetPoint("TOPRIGHT",-14,-49)
+    refresh:SetWidth(math.ceil(refreshText:GetStringWidth()+12))
+    refresh:SetPoint("RIGHT",panel,"TOPRIGHT",-10,-60)
     refresh:SetScript("OnEnter",function(self)
         GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
         GameTooltip:SetText(L.REFRESH_TIP)
         GameTooltip:Show()
     end)
     refresh:SetScript("OnLeave",function() GameTooltip:Hide() end)
-    local back=smallButton(panel,L.PREVIEW_BACK,68,function() WG:ReturnFromDestination() end)
-    back:SetPoint("TOPLEFT",14,-76)
+    -- Compact native undo arrow, shown only while a preview can be undone.
+    local back=CreateFrame("Button",nil,panel)
+    back:SetSize(18,18)
+    back:SetPoint("LEFT",starText,"RIGHT",6,0)
+    local backIcon=back:CreateTexture(nil,"ARTWORK")
+    backIcon:SetAllPoints()
+    backIcon:SetAtlas("common-icon-undo")
+    back:SetNormalTexture(backIcon)
+    local backHighlight=back:CreateTexture(nil,"HIGHLIGHT")
+    backHighlight:SetAllPoints()
+    backHighlight:SetAtlas("common-icon-undo")
+    backHighlight:SetBlendMode("ADD")
+    backHighlight:SetAlpha(.4)
+    back:SetScript("OnClick",function() WG:ReturnFromDestination() end)
+    back:SetScript("OnEnter",function(b)
+        GameTooltip:SetOwner(b,"ANCHOR_RIGHT")
+        GameTooltip:SetText(L.PREVIEW_BACK)
+        GameTooltip:Show()
+    end)
+    back:SetScript("OnLeave",function() GameTooltip:Hide() end)
     back:Disable()
+    back:Hide()
     self.previewBack=back
-    local options=smallButton(panel,"",28,function(b)
-        if InCombatLockdown() or not MenuUtil or not MenuUtil.CreateContextMenu then return end
-        MenuUtil.CreateContextMenu(b,function(_,root)
+
+    -- Reuse the exact native quest-log settings dropdown template.
+    local options=CreateFrame("DropdownButton",nil,panel,"UIPanelIconDropdownButtonTemplate")
+    options:SetupMenu(function(_,root)
+            if InCombatLockdown() then return end
+            root:SetTag("MENU_WAYGATE_SETTINGS")
             root:CreateTitle(L.PREVIEW_OPTIONS)
             local function toggle(key,title,default)
                 root:CreateCheckbox(title,function()
@@ -157,18 +182,34 @@ function WG:InitializeMapPanel()
             toggle("previewLearn",L.PREVIEW_LEARN,true)
             toggle("previewWaypoint",L.PREVIEW_WAYPOINT,false)
             root:CreateButton(L.PREVIEW_EXPORT,function() WG:ShowArrivalExport() end)
-        end)
     end)
-    options:SetPoint("TOPRIGHT",-14,-76)
-    options:SetNormalTexture("Interface\\Buttons\\UI-OptionsButton")
+    -- Same alignment as the quest log: directly above the scrollbar,
+    -- level with the search field and outside the ornamented panel.
+    options:SetPoint("CENTER",panel,"TOPRIGHT",15,-28)
+    options:SetFrameLevel(border:GetFrameLevel()+1)
     options:SetScript("OnEnter",function(b)
         GameTooltip:SetOwner(b,"ANCHOR_RIGHT"); GameTooltip:SetText(L.PREVIEW_OPTIONS); GameTooltip:Show()
     end)
     options:SetScript("OnLeave",function() GameTooltip:Hide() end)
     local status=label(panel,"GameFontHighlightSmall")
     status:SetPoint("LEFT",back,"RIGHT",3,0)
-    status:SetPoint("RIGHT",options,"LEFT",-3,0)
+    status:SetPoint("RIGHT",refresh,"LEFT",-3,0)
+    status:SetJustifyH("CENTER")
     status:SetWordWrap(false)
+    -- The complete localized precision label remains accessible even if
+    -- a long translation is truncated in the compact sidebar.
+    local statusHit=CreateFrame("Frame",nil,panel)
+    statusHit:SetAllPoints(status)
+    statusHit:EnableMouseMotion(true)
+    statusHit:SetScript("OnEnter",function(frame)
+        if not WG.previewDestination then return end
+        GameTooltip:SetOwner(frame,"ANCHOR_RIGHT")
+        GameTooltip:SetText(WG:PreviewPrecision(WG.previewDestination))
+        GameTooltip:Show()
+    end)
+    statusHit:SetScript("OnLeave",function(frame)
+        if GameTooltip:IsOwned(frame) then GameTooltip:Hide() end
+    end)
     self.previewStatus=status
     self:AttachPreviewMap(map)
     -- The same native ScrollFrameTemplate used by MapLegendFrame.xml.
@@ -176,7 +217,7 @@ function WG:InitializeMapPanel()
     scroll.scrollBarX=8
     scroll.scrollBarTopY=2
     scroll.scrollBarBottomY=-4
-    scroll:SetPoint("TOPLEFT",10,-108)
+    scroll:SetPoint("TOPLEFT",10,-82)
     -- Occupy the panel's full inner width; the native scrollbar sits to
     -- the RIGHT of the scroll viewport, in the 22px gap Blizzard reserves
     -- outside the ornamented quest-log border.
@@ -185,10 +226,8 @@ function WG:InitializeMapPanel()
     -- Template offsets are read on OnLoad, prior to these assignments.
     if scroll.ScrollBar then
         scroll.ScrollBar:ClearAllPoints()
-        -- Match the full-height track of Blizzard's map-side tabs. The
-        -- scroll viewport begins below Waygate's search/filter controls,
-        -- but the scrollbar track spans the *entire* panel.
-        scroll.ScrollBar:SetPoint("TOPLEFT",panel,"TOPRIGHT",8,2)
+        -- Reserve the top of the track for the native settings gear.
+        scroll.ScrollBar:SetPoint("TOPLEFT",options,"BOTTOMLEFT",0,-5)
         scroll.ScrollBar:SetPoint("BOTTOMLEFT",panel,"BOTTOMRIGHT",8,-4)
     end
     local content=CreateFrame("Frame",nil,scroll)

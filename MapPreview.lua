@@ -265,7 +265,7 @@ function WG:ClearDestinationPreview()
     self.previewDestination=nil
     self.previewPreviousMap=nil
     self:RemoveDestinationPin()
-    if self.previewBack then self.previewBack:Disable() end
+    if self.previewBack then self.previewBack:Disable(); self.previewBack:Hide() end
     if self.previewStatus then self.previewStatus:SetText("") end
 end
 function WG:UpdateDestinationPin()
@@ -312,7 +312,7 @@ function WG:ShowDestination(e)
     d.name=e.destinationName or self:Name(e)
     self.previewDestination=d
     self.previewPreviousMap=previous
-    if self.previewBack then self.previewBack:Enable() end
+    if self.previewBack then self.previewBack:Enable(); self.previewBack:Show() end
     if self.previewStatus then self.previewStatus:SetText(self:PreviewPrecision(d)) end
     self:UpdateDestinationPin()
     -- Optional, explicit opt-in; never replace the player's existing waypoint.
