@@ -151,3 +151,35 @@ assert(not activePin and acquired==3)
 WG:ClearDestinationPreview()
 assert(not WG.previewDestination and not WG.previewPin)
 print("Waygate native map pin lifecycle tests passed")
+
+-- The portal protrudes beyond its circular precision medallion.
+local mock={}
+local function texture()
+    return {
+        SetSize=function(self,w,h) self.width=w; self.height=h end,
+        SetPoint=function() end,
+        SetTexture=function(self,path) self.path=path end,
+        SetAlpha=function() end,
+    }
+end
+function mock:UseFrameLevelType(kind) assert(kind=="PIN_FRAME_LEVEL_TOPMOST") end
+function mock:SetIgnoreGlobalPinScale() end
+function mock:SetScalingLimits() end
+function mock:SetSize(w,h) self.width=w; self.height=h end
+function mock:CreateTexture() return texture() end
+function mock:SetAlpha() end
+function mock:SetPosition() end
+WaygateDestinationPinMixin.OnLoad(mock)
+assert(mock.width==22 and mock.height==22)
+assert(mock.rim.width==19 and mock.icon.width==26)
+WaygateDestinationPinMixin.OnAcquired(mock,{x=.35,y=.33,precision="approximate"})
+assert(mock.rim.path:find("WaygatePinApproximate.tga",1,true))
+WaygateDestinationPinMixin.OnAcquired(mock,{x=.35,y=.33,precision="observed"})
+assert(mock.rim.path:find("WaygatePinObserved.tga",1,true))
+for _,name in ipairs({"WaygatePinApproximate.tga","WaygatePinObserved.tga"}) do
+    local file=assert(io.open("Art/"..name,"rb"))
+    local bytes=file:read("*a"); file:close()
+    assert(#bytes==18+64*64*4 and bytes:byte(3)==2 and bytes:byte(17)==32)
+    assert(bytes:byte(22)==0,"marker texture corners must be transparent")
+end
+print("Waygate compact marker appearance tests passed")

@@ -1,5 +1,7 @@
 ## 0.5.0
 
+- Refine the destination pin to a compact native-style portal over a smaller round gold or violet ring with a warm gray-brown gradient; soften its optional pulse.
+
 - Fix destination markers obscured by native map layers: use a topmost Blizzard map pin with a high-contrast frame, native scaling and redraw handling.
 
 - Show the localized area on the first line and a known city/dungeon/location on the second; remove the separate cooldown text, retaining the native icon cooldown. Unknown specific locations are not invented.

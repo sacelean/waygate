@@ -199,28 +199,26 @@ function Pin:OnLoad()
     self:UseFrameLevelType("PIN_FRAME_LEVEL_TOPMOST")
     self:SetIgnoreGlobalPinScale(true)
     self:SetScalingLimits(1,1,1)
-    self:SetSize(38,38)
-    -- High-contrast outline and opaque dark backing remain visible even
-    -- when the destination overlaps a native flight or dungeon marker.
+    self:SetSize(22,22)
+    -- A small warm stone medallion sits behind the original portal.
+    -- The 64px portal art has transparent padding, so a 26px texture
+    -- renders approximately 20px of visible artwork, above the 19px ring.
     local rim=self:CreateTexture(nil,"BACKGROUND")
-    rim:SetAllPoints()
+    rim:SetSize(19,19)
+    rim:SetPoint("CENTER",self,"CENTER",0,-1.5)
     self.rim=rim
-    local inner=self:CreateTexture(nil,"BORDER")
-    inner:SetPoint("TOPLEFT",3,-3)
-    inner:SetPoint("BOTTOMRIGHT",-3,3)
-    inner:SetColorTexture(.055,.025,.10,1)
     local icon=self:CreateTexture(nil,"ARTWORK")
-    icon:SetPoint("TOPLEFT",5,-5)
-    icon:SetPoint("BOTTOMRIGHT",-5,5)
+    icon:SetSize(26,26)
+    icon:SetPoint("CENTER",self,"CENTER",0,1)
     icon:SetTexture("Interface\\AddOns\\Waygate\\Art\\WaygateIcon.tga")
     self.icon=icon
 end
 function Pin:OnAcquired(destination)
     self.destination=destination
     if destination.precision=="observed" then
-        self.rim:SetColorTexture(.76,.42,1,1)
+        self.rim:SetTexture("Interface\\AddOns\\Waygate\\Art\\WaygatePinObserved.tga")
     else
-        self.rim:SetColorTexture(1,.82,.16,1)
+        self.rim:SetTexture("Interface\\AddOns\\Waygate\\Art\\WaygatePinApproximate.tga")
     end
     self.rim:SetAlpha(1)
     self:SetAlpha(1)
@@ -295,7 +293,7 @@ function WG:UpdateDestinationPin()
     end
     if not pin:IsShown() then pin:Show() end
     if pin.rim then
-        pin.rim:SetAlpha(self:PreviewOption("previewPulse") and (.85+.15*math.sin(GetTime()*5)) or 1)
+        pin.rim:SetAlpha(self:PreviewOption("previewPulse") and (.94+.06*math.sin(GetTime()*3)) or 1)
     end
 end
 function WG:ShowDestination(e)
