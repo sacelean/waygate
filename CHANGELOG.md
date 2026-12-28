@@ -1,3 +1,9 @@
+## 0.3.2
+
+- Equipamiento temporal de objetos de teletransporte: guarda la ranura original, equipa con un clic seguro y permite usar el objeto con otro clic.
+- Intenta restaurar el equipo al finalizar o cancelar el lanzamiento, fuera de combate. Si la API lo impide, permite restaurar mediante otro clic seguro en el destino.
+- No modifica hechizos ni juguetes.
+
 ## 0.3.1
 
 - Corregida la fase de activación de los botones seguros: el clic sobre el destino ejecuta la acción al soltar el botón izquierdo, independientemente de ActionButtonUseKeyDown.
