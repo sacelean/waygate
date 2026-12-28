@@ -1,3 +1,14 @@
+## 0.2.0
+
+- Reconstrucción dinámica del catálogo para el personaje en lugar de mostrar un inventario fijo de IDs.
+- Escaneo del libro de hechizos: portales, teletransportes aprendidos y habilidades detectables por nombre.
+- Búsqueda de objetos de viaje en bolsas y ranuras equipadas, incluida detección por hechizo de uso.
+- Detección de juguetes desbloqueados, con IDs conocidos y búsqueda complementaria en la colección filtrada.
+- Refresco automático ante cambios de hechizos, bolsas, equipamiento, juguetes, profesión, reputación y logros; aplazamiento durante combate.
+- Compatibilidad con acciones seguras de juguetes; correcciones de nombres, iconos y agrupación de destinos variables.
+- Nuevos registros de ingeniería, capas de hermandad, anillo de Dalaran y objetos de viaje.
+- Se conserva la pestaña nativa del mapa y no se reintroducen comandos de chat ni ventanas flotantes.
+
 ## 0.1.10
 
 - Eliminados todos los comandos de chat de Waygate y sus alias.
