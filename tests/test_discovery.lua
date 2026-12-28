@@ -1,0 +1,77 @@
+-- Offline unit test for Waygate discovery. Run: lua tests/test_discovery.lua
+local WG={}
+function WG:PrepareEntries()
+    for _,e in ipairs(self.entries) do
+        e.key=(e.spell and "s:"..e.spell or e.toy and "t:"..e.toy or "i:"..e.item)
+    end
+end
+WG.candidates={
+    {spell=3561,zone=84},
+    {spell=11417,zone=85},
+    {item=65360,zone=84},
+    {item=139599,zone=627},
+    {toy=221966,continentMap=2274,variable=true},
+}
+local items={ [1]=65360,[2]=999555 }
+local equipped=139599
+local hasToy=true
+local combat=false
+local known={ [3561]=true,[999001]=true }
+Enum={SpellBookSpellBank={Player=1}}
+C_SpellBook={
+    IsSpellKnown=function(id) return known[id]==true end,
+    GetNumSpellBookSkillLines=function() return 1 end,
+    GetSpellBookSkillLineInfo=function() return {itemIndexOffset=0,numSpellBookItems=2} end,
+    GetSpellBookItemInfo=function(index)
+        if index==1 then return {spellID=3561,name="Teleport: Stormwind",isPassive=false,isOffSpec=false} end
+        return {spellID=999001,name="Portal: Test destination",isPassive=false,isOffSpec=false}
+    end,
+}
+C_Container={
+    GetContainerNumSlots=function(bag) if bag==0 then return 2 end return 0 end,
+    GetContainerItemID=function(_,slot) return items[slot] end,
+}
+C_Item={
+    GetItemSpell=function(id) if id==999555 then return "Wormhole: Test destination" end end,
+}
+C_ToyBox={
+    GetNumFilteredToys=function() return 0 end,
+    GetToyFromIndex=function() return nil end,
+}
+C_Spell={GetSpellInfo=function(id) return {name="Teleport: "..id} end}
+NUM_BAG_SLOTS=4;BACKPACK_CONTAINER=0
+function GetInventoryItemID(_,slot) if slot==11 then return equipped end end
+function PlayerHasToy(id) return id==221966 and hasToy end
+function InCombatLockdown() return combat end
+C_Timer={After=function(_,fn) fn() end}
+assert(loadfile("Discovery.lua"))("Waygate",WG)
+
+local function keys()
+    local t={}
+    for _,e in ipairs(WG.entries) do t[e.key]=e end
+    return t
+end
+WG:DiscoverTeleports()
+local got=keys()
+assert(#WG.entries==6,"expected six discovered teleports")
+assert(got["s:3561"] and got["s:999001"],"known and name-discovered spell")
+assert(not got["s:11417"],"unknown learned spell must be absent")
+assert(got["i:65360"],"bag item")
+assert(got["i:139599"],"equipped item")
+assert(got["i:999555"],"new item via use-spell name")
+assert(got["t:221966"],"unlocked toy")
+assert(got["t:221966"].continentMap==2274,"destination metadata preserved")
+
+items[1]=nil
+hasToy=false
+WG:ScheduleDiscovery()
+got=keys()
+assert(#WG.entries==4 and not got["i:65360"] and not got["t:221966"],"removed item/toy vanished")
+combat=true
+items[1]=65360
+WG:ScheduleDiscovery()
+assert(WG.discoveryDeferred==true and #WG.entries==4,"defer protected refresh in combat")
+combat=false
+WG:ScheduleDiscovery()
+assert(#WG.entries==5 and keys()["i:65360"],"refresh after combat")
+print("Waygate discovery tests passed")
