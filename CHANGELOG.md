@@ -1,3 +1,9 @@
+## 0.2.2
+
+- Icono activo con una silueta dorada sólida usando una máscara de la textura de Waygate.
+- Icono inactivo gris; el estado continúa siguiendo el modo de pestaña del mapa de Blizzard.
+- Actualización adicional del aspecto al mostrar la pestaña, sin cambiar el tamaño de los iconos ni el marco.
+
 ## 0.2.1
 
 - El icono de Waygate se muestra en dorado cuando su pestaña está seleccionada, con la estética de las pestañas de Blizzard.
