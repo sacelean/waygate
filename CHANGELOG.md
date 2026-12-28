@@ -1,3 +1,9 @@
+## 0.2.1
+
+- El icono de Waygate se muestra en dorado cuando su pestaña está seleccionada, con la estética de las pestañas de Blizzard.
+- Cuando Waygate no está activa, el icono se presenta en gris atenuado.
+- La apariencia se sincroniza con los cambios de pestaña y al volver a abrir el mapa.
+
 ## 0.2.0
 
 - Reconstrucción dinámica del catálogo para el personaje en lugar de mostrar un inventario fijo de IDs.
