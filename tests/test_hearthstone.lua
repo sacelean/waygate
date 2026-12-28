@@ -71,11 +71,13 @@ math.randomseed(173)
 local group=rows["h:hearthstone"]
 local previous
 for _=1,30 do
-    local current=WG:ChooseHearthstoneVariant(group)
+    local current=WG:ChooseHearthstoneVariant(group,true)
     assert(current and (current.item==6948 or current.toy==64488 or current.toy==163045),
            "selection must belong to this character")
     if previous then assert(previous.key~=current.key,"consecutive duplicate animation") end
     previous=current
+    -- A redraw is only a preview; it must never change last-used state.
+    WG:ChooseHearthstoneVariant(group,false)
 end
 
 -- Losing an item/toy on the character immediately reduces the pool.
