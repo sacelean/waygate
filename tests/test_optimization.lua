@@ -56,4 +56,24 @@ assert(Q:Remaining({item=10})==30)
 now=141
 assert(Q:Remaining({item=10})==0)
 assert(Q:RemainingFromCooldown(nil,nil)==nil)
+-- Map indicator follows the transaction without rebuilding the rows.
+local green,visible,countdown,nativeHidden
+local row=W.mapRows[1]
+row.action.entry={item=10}
+row.readyBorder={SetShown=function(_,v) green=v end}
+row.equipmentCountdown={SetShown=function(_,v) visible=v end,SetText=function(_,v) countdown=v end}
+row.cd.SetHideCountdownNumbers=function(_,v) nativeHidden=v end
+function W:Cooldown() return 141,30,1 end
+local pending=true
+function W:EquipmentTravelState(_,remaining)
+    if pending then return remaining>0 and "cooling" or "ready" end
+end
+W:UpdateMapCooldowns()
+assert(not green and visible and countdown=="0:30" and nativeHidden)
+now=156; W:UpdateMapCooldowns()
+assert(countdown=="0:15" and visible and not green)
+now=171; W:UpdateMapCooldowns()
+assert(green and not visible and not nativeHidden)
+pending=false; W:UpdateMapCooldowns()
+assert(not green and not visible,"clear indicator after restore")
 print("Waygate optimization tests passed")
