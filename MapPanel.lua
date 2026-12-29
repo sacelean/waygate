@@ -221,6 +221,8 @@ function WG:InitializeMapPanel()
     options:SetupMenu(function(_,root)
             if InCombatLockdown() then return end
             root:SetTag("MENU_WAYGATE_SETTINGS")
+            WG:BuildMapOrderMenu(root:CreateButton(L.SORT_SECTIONS))
+            root:CreateDivider()
             root:CreateTitle(L.PREVIEW_OPTIONS)
             local function toggle(key,title,default)
                 root:CreateCheckbox(title,function()
@@ -546,34 +548,43 @@ local function groupRank(key,faction)
     return olderContinentOrder[id] or 500
 end
 
-function WG:RefreshMapPanel(force)
-    if not self.mapPanel or not self.mapPanel:IsShown() then return end
-    if InCombatLockdown() then self.mapNeedsRefresh = true; return end
-    force=force or self.mapNeedsRefresh
-    self.mapNeedsRefresh = false
-    local scroll = self.mapScroll
-    local width = math.max(210, math.floor(scroll:GetWidth() - 12))
-    self.mapContent:SetWidth(width)
-    local query = (self.mapSearch:GetText() or ""):lower():match("^%s*(.-)%s*$")
-    local faction=UnitFactionGroup and UnitFactionGroup("player") or nil
-    local expansion=currentExpansion()
-    local view=self.mapView
-    if not force and view and view.entries==self.entries and view.width==width
-        and view.query==query and view.favorites==self.mapFavoritesOnly
-        and view.faction==faction and view.expansion==expansion then
-        self:UpdateMapCooldowns()
-        return
+function WG:MapSortMode()
+    local mode=self.db and self.db.mapSortMode
+    if mode=="alphabetical" or mode=="custom" then return mode end
+    return "smart"
+end
+
+function WG:SetMapSortMode(mode)
+    if InCombatLockdown() or not self.db then return end
+    if mode~="smart" and mode~="alphabetical" and mode~="custom" then return end
+    self.db.mapSortMode=mode
+    self:RefreshMapPanel(true)
+end
+
+-- Shared by the visible list and the ordering menu. The menu deliberately
+-- ignores search and the favorites-only filter so it can reorder all
+-- sections available to this character.
+function WG:GetMapSections(query,favoritesOnly,faction,expansion)
+    query=query or ""
+    faction=faction or (UnitFactionGroup and UnitFactionGroup("player"))
+    expansion=expansion or currentExpansion()
+    local mode=self:MapSortMode()
+    local ranks={}
+    if mode=="custom" and type(self.db.mapSectionOrder)=="table" then
+        for index,key in ipairs(self.db.mapSectionOrder) do
+            if type(key)=="string" and not ranks[key] then ranks[key]=index end
+        end
     end
     local continents, byContinent = {}, {}
     local maps,expansionCache=expansionMaps[expansion],{}
     local currentName=maps and expansionName(expansion)
-    for _, entry in ipairs(self.entries) do
+    for _, entry in ipairs(self.entries or {}) do
         local available = self:IsAvailable(entry)
         local matching = query == "" or contains(entry.displayName,query) or contains(entry.destinationName,query) or contains(entry.displayZone,query) or contains(entry.zoneName,query) or contains(entry.continent,query)
-        if matching and available and (not self.mapFavoritesOnly or self.db.favorites[entry.key]) then
+        if matching and available and (not favoritesOnly or self.db.favorites[entry.key]) then
             -- A favorite is promoted, not duplicated: it returns to its
             -- normal geographical group immediately when unfavorited.
-            local key,name=entry.continentKey,entry.continent
+            local key,name=tostring(entry.continentKey),entry.continent
             if self.db.favorites[entry.key] then
                 key,name="favorites",L.FAVORITES
             elseif currentName and isExpansionDestination(self,entry,maps,expansionCache) then
@@ -593,11 +604,101 @@ function WG:RefreshMapPanel(force)
         end
     end
     table.sort(continents,function(a,b)
-        local ar,br=groupRank(a.key,faction),groupRank(b.key,faction)
-        if ar~=br then return ar<br end
+        if mode=="custom" then
+            local ar,br=ranks[a.key] or math.huge,ranks[b.key] or math.huge
+            if ar~=br then return ar<br end
+        end
+        if mode=="alphabetical" then
+            if a.key=="favorites" then return b.key~="favorites" end
+            if b.key=="favorites" then return false end
+        else
+            local ar,br=groupRank(a.key,faction),groupRank(b.key,faction)
+            if ar~=br then return ar<br end
+        end
         if a.name~=b.name then return a.name<b.name end
-        return tostring(a.key)<tostring(b.key)
+        return a.key<b.key
     end)
+    return continents
+end
+
+-- Preserve saved positions for sections not available on the current
+-- character. Newly discovered sections are appended in smart order.
+function WG:MoveMapSection(key,delta)
+    if InCombatLockdown() or not self.db or (delta~=-1 and delta~=1) then return end
+    local groups=self:GetMapSections("",false)
+    local visible,index={},nil
+    for i,group in ipairs(groups) do
+        visible[i]=group.key
+        if group.key==key then index=i end
+    end
+    if not index or not visible[index+delta] then return end
+    visible[index],visible[index+delta]=visible[index+delta],visible[index]
+    local result,seen,active={}, {}, {}
+    for _,id in ipairs(visible) do active[id]=true end
+    local previous=self.db.mapSectionOrder
+    local nextVisible=1
+    if self:MapSortMode()=="custom" and type(previous)=="table" then
+        for _,id in ipairs(previous) do
+            if type(id)=="string" and not seen[id] then
+                seen[id]=true
+                if active[id] then
+                    result[#result+1]=visible[nextVisible]
+                    nextVisible=nextVisible+1
+                else
+                    result[#result+1]=id
+                end
+            end
+        end
+    end
+    for i=nextVisible,#visible do result[#result+1]=visible[i] end
+    self.db.mapSectionOrder=result
+    self:SetMapSortMode("custom")
+end
+
+function WG:BuildMapOrderMenu(root)
+    local modes={{"smart",L.SORT_SMART},{"alphabetical",L.SORT_ALPHABETICAL},{"custom",L.SORT_CUSTOM}}
+    for _,option in ipairs(modes) do
+        local mode,title=option[1],option[2]
+        root:CreateRadio(title,function() return WG:MapSortMode()==mode end,
+            function() WG:SetMapSortMode(mode) end)
+    end
+    root:CreateDivider()
+    local edit=root:CreateButton(L.SORT_EDIT)
+    local groups=self:GetMapSections("",false)
+    for i,group in ipairs(groups) do
+        local key=group.key
+        local section=edit:CreateButton(i..". "..group.name)
+        section:CreateButton(L.SORT_UP,function() WG:MoveMapSection(key,-1) end):SetEnabled(i>1)
+        section:CreateButton(L.SORT_DOWN,function() WG:MoveMapSection(key,1) end):SetEnabled(i<#groups)
+    end
+    edit:SetEnabled(#groups>1)
+    root:CreateButton(L.SORT_RESET,function()
+        if InCombatLockdown() then return end
+        WG.db.mapSectionOrder=nil
+        WG:SetMapSortMode("smart")
+    end)
+end
+
+function WG:RefreshMapPanel(force)
+    if not self.mapPanel or not self.mapPanel:IsShown() then return end
+    if InCombatLockdown() then self.mapNeedsRefresh = true; return end
+    force=force or self.mapNeedsRefresh
+    self.mapNeedsRefresh = false
+    local scroll = self.mapScroll
+    local width = math.max(210, math.floor(scroll:GetWidth() - 12))
+    self.mapContent:SetWidth(width)
+    local query = (self.mapSearch:GetText() or ""):lower():match("^%s*(.-)%s*$")
+    local faction=UnitFactionGroup and UnitFactionGroup("player") or nil
+    local expansion=currentExpansion()
+    local mode=self:MapSortMode()
+    local view=self.mapView
+    if not force and view and view.entries==self.entries and view.width==width
+        and view.query==query and view.favorites==self.mapFavoritesOnly
+        and view.faction==faction and view.expansion==expansion and view.sortMode==mode then
+        self:UpdateMapCooldowns()
+        return
+    end
+    local continents=self:GetMapSections(query,self.mapFavoritesOnly,faction,expansion)
     local rows={}
     for _,continent in ipairs(continents) do
         local ck=continent.key=="favorites" and "section:favorites"
@@ -699,7 +800,7 @@ function WG:RefreshMapPanel(force)
     self.mapContent:SetHeight(math.max(1,y))
     scroll:SetVerticalScroll(math.min(oldScroll,math.max(0,y-scroll:GetHeight())))
     self.mapView={entries=self.entries,width=width,query=query,favorites=self.mapFavoritesOnly,
-        faction=faction,expansion=expansion}
+        faction=faction,expansion=expansion,sortMode=mode}
 end
 
 function WG:UpdateMapCooldowns()

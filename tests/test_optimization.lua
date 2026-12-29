@@ -239,3 +239,61 @@ W:RefreshMapPanel()
 order,counts=sections()
 assert(order=="Midnight|Alpha Eastern" and counts[independent.key]==1 and counts[eastern.key]==1 and counts[child.key]==1)
 print("Waygate faction and expansion ordering tests passed")
+
+-- Selectable presets and manual order, saved by stable section ID.
+W.mapSearch.GetText=function() return "" end
+W.db.favorites={[favorite.key]=true}
+W:SetMapSortMode("alphabetical")
+assert(sections()=="Favorites|Alpha Eastern|Beta North|Dragon Isles|Khaz Algar|Midnight|Unclassified|Zulu Kalimdor")
+W:MoveMapSection("12",-1)
+assert(W:MapSortMode()=="custom")
+assert(sections()=="Favorites|Alpha Eastern|Beta North|Dragon Isles|Khaz Algar|Midnight|Zulu Kalimdor|Unclassified")
+W:MoveMapSection("favorites",1)
+assert(sections()=="Alpha Eastern|Favorites|Beta North|Dragon Isles|Khaz Algar|Midnight|Zulu Kalimdor|Unclassified")
+local saved=table.concat(W.db.mapSectionOrder,"|")
+W:MoveMapSection("13",-1)
+assert(table.concat(W.db.mapSectionOrder,"|")==saved,"top cannot move up")
+W:SetMapSortMode("smart")
+assert(sections()=="Favorites|Midnight|Alpha Eastern|Zulu Kalimdor|Beta North|Khaz Algar|Dragon Isles|Unclassified")
+W:SetMapSortMode("custom")
+assert(sections()=="Alpha Eastern|Favorites|Beta North|Dragon Isles|Khaz Algar|Midnight|Zulu Kalimdor|Unclassified")
+W.mapFavoritesOnly=true; W:RefreshMapPanel()
+assert(sections()=="Favorites")
+W:MoveMapSection("12",-1)
+W.mapFavoritesOnly=false; W:RefreshMapPanel()
+assert(sections()=="Alpha Eastern|Favorites|Beta North|Dragon Isles|Khaz Algar|Zulu Kalimdor|Midnight|Unclassified")
+-- Temporarily absent section keeps its saved position.
+local all=W.entries
+W.entries={north,dragon,eastern,unknown,current,independent,twar,favorite,child}
+W:RefreshMapPanel()
+W:MoveMapSection("favorites",-1)
+W.entries=all; W:RefreshMapPanel()
+assert(sections()=="Favorites|Alpha Eastern|Beta North|Dragon Isles|Khaz Algar|Zulu Kalimdor|Midnight|Unclassified")
+-- A newly discovered region is appended in custom mode.
+local pandaria=destination(21,424,"Pandaria")
+W.entries={north,dragon,eastern,unknown,current,independent,twar,favorite,kalimdor,child,pandaria}
+W:RefreshMapPanel()
+assert(sections()=="Favorites|Alpha Eastern|Beta North|Dragon Isles|Khaz Algar|Zulu Kalimdor|Midnight|Unclassified|Pandaria")
+-- Menu integration, disabled movement at boundaries and resetting.
+local function menuNode(title,click)
+    local n={title=title,click=click,children={},enabled=true}
+    function n:SetEnabled(v) self.enabled=v end
+    function n:CreateButton(label,fn)
+        local child=menuNode(label,fn); self.children[#self.children+1]=child; return child
+    end
+    function n:CreateRadio(label,selected,fn)
+        local child=self:CreateButton(label,fn); child.selected=selected; return child
+    end
+    function n:CreateDivider() self:CreateButton("divider") end
+    return n
+end
+for _,k in ipairs({"SORT_SMART","SORT_ALPHABETICAL","SORT_CUSTOM","SORT_EDIT","SORT_UP","SORT_DOWN","SORT_RESET"}) do W.L[k]=k end
+local root=menuNode("root")
+W:BuildMapOrderMenu(root)
+assert(root.children[3].selected())
+local edit=root.children[5]
+assert(edit.enabled and #edit.children==9)
+assert(not edit.children[1].children[1].enabled and not edit.children[9].children[2].enabled)
+root.children[6].click()
+assert(W:MapSortMode()=="smart" and W.db.mapSectionOrder==nil)
+print("Waygate selectable section order tests passed")
