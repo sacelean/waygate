@@ -1,4 +1,4 @@
-## Unreleased
+## 0.5.1
 
 - Temporary equipment: real equipped-slot cooldown, live countdown, green ready border, duplicate-click protection and restoration regression tests.
 - Discover learned spellbook flyout entries, additional item/toy use effects, request missing item data, and retain discovered toys across collection filter changes.
