@@ -1,3 +1,10 @@
+## Unreleased
+
+- Temporary equipment: real equipped-slot cooldown, live countdown, green ready border, duplicate-click protection and restoration regression tests.
+- Discover learned spellbook flyout entries, additional item/toy use effects, request missing item data, and retain discovered toys across collection filter changes.
+- Add six documented catalog entries and five approximate mage arrival markers. Treat Darnassus and Undercity spells as phase-dependent rather than fixed points.
+- Guard optional map APIs and add combat/reconnect recovery checks. Live client and third-party addon compatibility remain to be tested.
+
 ## 0.5.0
 
 - Harden temporary equipment transactions: verify the original item GUID, recover empty slots when bag space and the client allow it, isolate delayed callbacks, and preserve manual equipment changes.
