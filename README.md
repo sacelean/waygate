@@ -48,7 +48,7 @@ La integración utiliza las pestañas y el sistema de selección de paneles de B
 
 ## Estado del desarrollo
 
-**Versión: 0.5.1 — detección y equipamiento temporal (beta).**
+**Versión: 0.6.0 — interfaz compacta y orden personalizable (beta).**
 
 - La detección es dinámica, pero la clasificación geográfica de todos los teletransportes aún no está completa. Los efectos de uso con nombres no reconocibles necesitarán un ID en la base de datos.
 - La compatibilidad con todas las variantes de cliente y las restricciones de combate deben probarse dentro del juego.

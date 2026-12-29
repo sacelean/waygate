@@ -1,3 +1,13 @@
+## 0.6.0
+
+- Redesign the map sidebar with two columns per continent, full-width collapsible section headers and UTF-8-safe ellipses for long labels; retain complete names in tooltips.
+- Increase icon size and spacing and vertically center single- and two-line destination labels.
+- Move favorite and destination-preview actions to the native right-click context menu; retain the favorites-only filter and secure left-click teleport activation.
+- Promote favorites to a dedicated section without duplicates, prioritize the current expansion and faction home continents, and order remaining regions by relevance.
+- Add smart, alphabetical and persistent custom section ordering, including manual movement and restoration of the default order.
+- Replace automatic Blizzard waypoint creation with independent map-icon visibility and optional direct right-click navigation; Shift + right-click retains the context menu.
+- Localize the new settings and menu labels across all supported locales and extend regression tests for layout, ordering, preferences and map-pin behavior.
+
 ## 0.5.1
 
 - Temporary equipment: real equipped-slot cooldown, live countdown, green ready border, duplicate-click protection and restoration regression tests.
