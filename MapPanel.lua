@@ -283,7 +283,9 @@ function WG:InitializeMapPanel()
         elapsed=elapsed+dt
         if elapsed>=0.25 then elapsed=0; WG:UpdateMapCooldowns() end
     end)
-    hooksecurefunc(log,"ValidateTabs",function() WG:PositionMapTab() end)
+    if type(log.ValidateTabs)=="function" then
+        hooksecurefunc(log,"ValidateTabs",function() WG:PositionMapTab() end)
+    end
     map:HookScript("OnShow",function() WG:SyncMapPanel() end)
     log:HookScript("OnShow",function() WG:SyncMapPanel() end)
     tab:HookScript("OnShow",function() WG:UpdateMapTabVisual() end)
