@@ -184,3 +184,40 @@ for _,name in ipairs({"WaygatePinApproximate.tga","WaygatePinObserved.tga"}) do
     assert(bytes:byte(22)==0,"marker texture corners must be transparent")
 end
 print("Waygate compact marker appearance tests passed")
+
+-- Arrival retries are scoped to one cast and one observation.
+local callbacks={}
+C_Timer={After=function(delay,fn) callbacks[#callbacks+1]={delay=delay,fn=fn} end}
+C_Map.GetBestMapForUnit=function() return 85 end
+WG:BeginArrivalObservation(mage)
+local observation=WG.pendingArrival
+WG:ArrivalEvent("UNIT_SPELLCAST_SENT","player","cast-1",3561)
+WG:ArrivalEvent("UNIT_SPELLCAST_SUCCEEDED","player","cast-2",3561)
+assert(not observation.success,"unrelated cast must not be accepted")
+WG:ArrivalEvent("UNIT_SPELLCAST_FAILED","player","cast-2",3561)
+assert(WG.pendingArrival==observation,"unrelated failure must not cancel")
+WG:ArrivalEvent("UNIT_SPELLCAST_SUCCEEDED","player","cast-1",3561)
+WG:ArrivalEvent("ZONE_CHANGED_NEW_AREA")
+WG:ArrivalEvent("PLAYER_ENTERING_WORLD",false,false)
+assert(#callbacks==5,"one expiry and one set of four retries")
+local old=callbacks[1].fn
+WG:BeginArrivalObservation(mage)
+local nextObservation=WG.pendingArrival
+old()
+assert(WG.pendingArrival==nextObservation,"old expiry must not clear a new observation")
+callbacks[#callbacks].fn()
+assert(not WG.pendingArrival,"abandoned observation expires")
+-- Preview polling runs at most once per 250 ms, not every frame.
+local update,checks
+WG.previewMap=nil
+local map={HookScript=function(_,event,fn) if event=="OnUpdate" then update=fn end end}
+WG:AttachPreviewMap(map)
+WG.previewDestination={}
+checks=0
+WG.UpdateDestinationPin=function() checks=checks+1 end
+for i=1,16 do update(map,1/16) end
+assert(checks==4,"marker recovery should be throttled")
+WG.previewDestination=nil
+update(map,1)
+assert(checks==4,"no marker recovery when no preview is active")
+print("Waygate arrival and preview scheduling tests passed")

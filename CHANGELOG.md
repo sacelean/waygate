@@ -1,5 +1,11 @@
 ## 0.5.0
 
+- Harden temporary equipment transactions: verify the original item GUID, recover empty slots when bag space and the client allow it, isolate delayed callbacks, and preserve manual equipment changes.
+- Reduce map marker recovery checks to four per second; retain native pin redraw recovery.
+- Coalesce and partition character discovery by inventory, spells and toys; cache map metadata and localized row labels, and skip unchanged list redraws.
+- Read each cooldown once per tick and update native cooldown widgets only on changes.
+- Bind arrival observations to the cast GUID, deduplicate retries, expire abandoned observations, and skip equip-only actions.
+
 - Compact the sidebar header: native quest-log settings gear above the scrollbar, curved return arrow and preview precision between Favorites and Refresh; reclaim one row for destinations.
 
 - Refine the destination pin to a compact native-style portal over a smaller round gold or violet ring with a warm gray-brown gradient. The marker is static; remove the optional animation and its setting.

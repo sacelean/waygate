@@ -126,6 +126,10 @@ function WG:InitializeMapPanel()
     end)
     self.mapFavoritesButton=star
     local refresh,refreshText=smallButton(panel,L.REFRESH,112,function()
+        WG.requestedItemNames={}
+        WG.itemInfoSeen={}
+        WG.mapInfoCache=nil
+        WG.journalEntrancesCache=nil
         WG:ScheduleDiscovery()
     end)
     refresh:SetWidth(math.ceil(refreshText:GetStringWidth()+12))
@@ -172,7 +176,7 @@ function WG:InitializeMapPanel()
                 end,function()
                     local enabled=WG.db[key]==nil and default or WG.db[key]==true
                     WG.db[key]=not enabled
-                    if key=="previewLearn" and enabled then WG.pendingArrival=nil end
+                    if key=="previewLearn" and enabled then WG:ClearArrivalObservation() end
                     WG:RefreshMapPanel()
                     WG:UpdateDestinationPin()
                 end)
@@ -344,7 +348,12 @@ function WG:MakeMapRow(index)
         else
             setTeleportAction(button,entry)
             WG:PrepareEquipmentClick(button,entry)
-            if button:GetAttribute("type") then WG:BeginArrivalObservation(entry) end
+            local actionType=button:GetAttribute("type")
+            if actionType and actionType~="macro" then
+                WG:BeginArrivalObservation(entry)
+            else
+                WG:ClearArrivalObservation()
+            end
         end
     end)
     action:HookScript("OnMouseUp",function(b,mouseButton)
@@ -391,7 +400,7 @@ function WG:MakeMapRow(index)
     favorite:SetScript("OnClick", function(b)
         if InCombatLockdown() or not b.entry then return end
         WG.db.favorites[b.entry.key] = b:GetChecked() and true or nil
-        WG:RefreshMapPanel()
+        WG:RefreshMapPanel(true)
     end)
     favorite:SetScript("OnEnter", function(b)
         GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
@@ -425,7 +434,7 @@ function WG:MakeMapRow(index)
     return row
 end
 
-function WG:RefreshMapPanel()
+function WG:RefreshMapPanel(force)
     if not self.mapPanel or not self.mapPanel:IsShown() then return end
     if InCombatLockdown() then self.mapNeedsRefresh = true; return end
     self.mapNeedsRefresh = false
@@ -433,11 +442,17 @@ function WG:RefreshMapPanel()
     local width = math.max(210, math.floor(scroll:GetWidth() - 12))
     self.mapContent:SetWidth(width)
     local query = (self.mapSearch:GetText() or ""):lower():match("^%s*(.-)%s*$")
+    local previewIcon=self:PreviewOption("previewIcon")
+    local view=self.mapView
+    if not force and view and view.entries==self.entries and view.width==width
+        and view.query==query and view.favorites==self.mapFavoritesOnly and view.previewIcon==previewIcon then
+        self:UpdateMapCooldowns()
+        return
+    end
     local continents, byContinent = {}, {}
-    self:PrepareEntries()
     for _, entry in ipairs(self.entries) do
         local available = self:IsAvailable(entry)
-        local matching = query == "" or contains(self:Name(entry),query) or contains(entry.destinationName,query) or contains(entry.displayZone,query) or contains(entry.zoneName,query) or contains(entry.continent,query)
+        local matching = query == "" or contains(entry.displayName,query) or contains(entry.destinationName,query) or contains(entry.displayZone,query) or contains(entry.zoneName,query) or contains(entry.continent,query)
         if matching and available and (not self.mapFavoritesOnly or self.db.favorites[entry.key]) then
             local group = byContinent[entry.continentKey]
             if not group then
@@ -464,7 +479,7 @@ function WG:RefreshMapPanel()
                     local aFav = self.db.favorites[a.key] and 1 or 0
                     local bFav = self.db.favorites[b.key] and 1 or 0
                     if aFav ~= bFav then return aFav > bFav end
-                    return self:Name(a) < self:Name(b)
+                    return (a.displayName or "") < (b.displayName or "")
                 end)
                 for _,e in ipairs(continent.zones[zone]) do table.insert(rows,{kind="teleport",entry=e}) end
             end
@@ -476,12 +491,13 @@ function WG:RefreshMapPanel()
     for index,data in ipairs(rows) do
         local w = self.mapRows[index] or self:MakeMapRow(index)
         w.heading:Hide(); w.action:Hide(); w.favorite:Hide(); w.preview:Hide(); w.preview.entry=nil
+        w.action.entry=nil; w.favorite.entry=nil
         local y = -(index-1)*rowHeight
         if data.kind == "teleport" then
             local e=data.entry
             w.action:ClearAllPoints()
             w.action:SetPoint("TOPLEFT",self.mapContent,"TOPLEFT",10,y)
-            local canPreview=self:FixedDestination(e) and self:PreviewOption("previewIcon")
+            local canPreview=self:FixedDestination(e) and previewIcon
             w.action:SetWidth(width-(canPreview and 67 or 43))
             if canPreview then
                 w.preview:ClearAllPoints()
@@ -499,9 +515,8 @@ function WG:RefreshMapPanel()
             end
             if target then setTeleportAction(w.action,target) end
             w.action.entry=e; w.favorite.entry=e
-            w.image:SetTexture(self:Icon(e))
-            local available=self:IsAvailable(e)
-            w.image:SetDesaturated(not available)
+            w.image:SetTexture(e.displayIcon or self:Icon(e))
+            w.cooling=nil
             w.text:SetText(e.displayZone or e.zoneName)
             w.place:SetText(e.displayPlace or "")
             w.text:SetTextColor(1,.85,.25)
@@ -514,6 +529,7 @@ function WG:RefreshMapPanel()
             w.heading:SetWidth(width)
             w.heading:SetText(data.text)
             w.heading.CollapseButton:Hide()
+            w.heading:SetScript("OnClick",nil)
             w.heading:Show()
         else
             -- Only continent rows use the Blizzard quest-group header.
@@ -528,17 +544,19 @@ function WG:RefreshMapPanel()
             w.heading.CollapseButton:UpdateCollapsedState(query=="" and self.db.collapsed[data.key] and true or false)
             w.heading:SetScript("OnClick",function()
                 WG.db.collapsed[data.key]=not WG.db.collapsed[data.key] or nil
-                WG:RefreshMapPanel()
+                WG:RefreshMapPanel(true)
             end)
             w.heading:Show()
         end
     end
     for n=#rows+1,#self.mapRows do
         local w=self.mapRows[n]; w.heading:Hide(); w.action:Hide(); w.favorite:Hide(); w.preview:Hide(); w.preview.entry=nil
+        w.action.entry=nil; w.favorite.entry=nil
     end
     self:UpdateMapCooldowns()
     self.mapContent:SetHeight(math.max(1,#rows*rowHeight))
     scroll:SetVerticalScroll(math.min(oldScroll,math.max(0,#rows*rowHeight-scroll:GetHeight())))
+    self.mapView={entries=self.entries,width=width,query=query,favorites=self.mapFavoritesOnly,previewIcon=previewIcon}
 end
 
 function WG:UpdateMapCooldowns()
@@ -546,13 +564,24 @@ function WG:UpdateMapCooldowns()
     for _,row in ipairs(self.mapRows or {}) do
         if row.action:IsShown() and row.action.entry then
             local e=row.action.entry
-            local remaining=self:Remaining(e)
-            local cooling=remaining and remaining>0
-            -- Cooldown feedback stays on the icon; labels remain readable.
-            row.image:SetDesaturated(cooling and true or false)
             local start,duration,rate=self:Cooldown(e)
-            if cooling then row.cd:SetCooldown(start,duration,rate or 1)
-            else row.cd:Clear() end
+            local remaining=self:RemainingFromCooldown(start,duration,rate)
+            local cooling=remaining~=nil and remaining>0
+            -- Don't compare secret values or reset Blizzard's countdown every tick.
+            if row.cooling~=cooling then
+                row.image:SetDesaturated(cooling)
+                if not cooling then row.cd:Clear() end
+                row.cooling=cooling
+            end
+            if cooling then
+                rate=rate or 1
+                if row.cooldownStart~=start or row.cooldownDuration~=duration or row.cooldownRate~=rate then
+                    row.cd:SetCooldown(start,duration,rate)
+                    row.cooldownStart,row.cooldownDuration,row.cooldownRate=start,duration,rate
+                end
+            else
+                row.cooldownStart,row.cooldownDuration,row.cooldownRate=nil,nil,nil
+            end
         end
     end
 end

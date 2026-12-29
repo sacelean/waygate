@@ -136,8 +136,16 @@ end
 -- name in the spell description. Never select an entrance by zone alone.
 function WG:MatchDungeonEntrance(e)
     if not e.dungeon or not C_EncounterJournal or not C_EncounterJournal.GetDungeonEntrancesForMap then return end
-    local ok,entrances=pcall(C_EncounterJournal.GetDungeonEntrancesForMap,e.zone)
-    if not ok or not entrances then return end
+    if not validMap(e.zone) then return end
+    self.journalEntrancesCache=self.journalEntrancesCache or {}
+    local entrances=self.journalEntrancesCache[e.zone]
+    if not entrances then
+        local ok,result=pcall(C_EncounterJournal.GetDungeonEntrancesForMap,e.zone)
+        if not ok or type(result)~="table" then return end
+        entrances=result
+        -- A lazy/unavailable journal may return an empty list; retry later.
+        if #entrances>0 then self.journalEntrancesCache[e.zone]=entrances end
+    end
     local desc=e.spell and C_Spell and C_Spell.GetSpellDescription and C_Spell.GetSpellDescription(e.spell)
     local dungeon=e.dungeonMap and self:MapInfo(e.dungeonMap)
     local match
@@ -334,8 +342,14 @@ function WG:AttachPreviewMap(map)
     map:HookScript("OnHide",function() WG:ClearDestinationPreview() end)
     -- The native pin follows zoom and pan. Reacquire it if the map redraws.
     -- Only update while a preview is active.
-    map:HookScript("OnUpdate",function()
-        if WG.previewDestination then WG:UpdateDestinationPin() end
+    local elapsed=0
+    map:HookScript("OnUpdate",function(_,dt)
+        if not WG.previewDestination then elapsed=0; return end
+        elapsed=elapsed+dt
+        if elapsed>=0.25 then
+            elapsed=0
+            WG:UpdateDestinationPin()
+        end
     end)
 end
 
@@ -359,8 +373,13 @@ local function currentPosition(mapID)
         id=info.parentMapID
     end
 end
-function WG:BeginArrivalObservation(e)
+function WG:ClearArrivalObservation()
+    local p=self.pendingArrival
     self.pendingArrival=nil
+    if p and p.expiryTimer then p.expiryTimer:Cancel() end
+end
+function WG:BeginArrivalObservation(e)
+    self:ClearArrivalObservation()
     if not self:PreviewOption("previewLearn") or not self:FixedDestination(e) or not characterKey() then return end
     local spell=e.spell
     if not spell and C_Item and C_Item.GetItemSpell then
@@ -369,38 +388,53 @@ function WG:BeginArrivalObservation(e)
     end
     if not validMap(spell) then return end
     local x,y=currentPosition(e.zone)
-    self.pendingArrival={key=self:Key(e),mapID=e.zone,spell=spell,x=x,y=y,expires=GetTime()+30}
+    local p={key=self:Key(e),mapID=e.zone,spell=spell,x=x,y=y,expires=GetTime()+30}
+    self.pendingArrival=p
+    local function expire()
+        if self.pendingArrival==p then self:ClearArrivalObservation() end
+    end
+    if C_Timer and C_Timer.NewTimer then p.expiryTimer=C_Timer.NewTimer(30,expire)
+    elseif C_Timer and C_Timer.After then C_Timer.After(30,expire) end
 end
 function WG:TryArrivalObservation(p)
     if self.pendingArrival~=p then return end
-    if GetTime()>p.expires then self.pendingArrival=nil; return end
+    if GetTime()>=p.expires then self:ClearArrivalObservation(); return end
     if not p.success or not p.transition or math.abs(p.success-p.transition)>5 then return end
     local x,y=currentPosition(p.mapID)
-    if not x or (GetUnitSpeed and GetUnitSpeed("player")>0) then return end
+    if not x then return end
+    local speed=GetUnitSpeed and GetUnitSpeed("player")
+    if not ordinary(speed) or (type(speed)=="number" and speed>0) then return end
     if p.x and (math.abs(x-p.x)+math.abs(y-p.y)<.08) then return end
     local store=self:ArrivalStore(true)
     if store then
         store[p.key]={mapID=p.mapID,x=x,y=y}
-        self.pendingArrival=nil
+        self:ClearArrivalObservation()
     end
 end
 function WG:ArrivalEvent(event,unit,castGUID,spellID)
     local p=self.pendingArrival
     if not p then return end
-    if GetTime()>p.expires then self.pendingArrival=nil; return end
-    if event=="UNIT_SPELLCAST_SUCCEEDED" then
-        if unit~="player" or not ordinary(spellID) or spellID~=p.spell then return end
-        p.success=GetTime()
-    elseif event=="UNIT_SPELLCAST_FAILED" or event=="UNIT_SPELLCAST_INTERRUPTED" then
-        if unit=="player" and ordinary(spellID) and spellID==p.spell then self.pendingArrival=nil end
-        return
+    if GetTime()>=p.expires then self:ClearArrivalObservation(); return end
+    if event=="UNIT_SPELLCAST_SENT" or event=="UNIT_SPELLCAST_START" or event=="UNIT_SPELLCAST_SUCCEEDED"
+        or event=="UNIT_SPELLCAST_FAILED" or event=="UNIT_SPELLCAST_INTERRUPTED" then
+        if unit~="player" or not ordinary(spellID) or spellID~=p.spell
+            or not ordinary(castGUID) or type(castGUID)~="string" then return end
+        if p.castGUID and p.castGUID~=castGUID then return end
+        if event=="UNIT_SPELLCAST_FAILED" or event=="UNIT_SPELLCAST_INTERRUPTED" then
+            self:ClearArrivalObservation()
+            return
+        end
+        p.castGUID=castGUID
+        if event=="UNIT_SPELLCAST_SUCCEEDED" then p.success=GetTime()
+        else return end
     elseif event=="PLAYER_ENTERING_WORLD" then
-        if unit or castGUID then self.pendingArrival=nil; return end
+        if unit or castGUID then self:ClearArrivalObservation(); return end
         p.transition=GetTime()
     elseif event=="ZONE_CHANGED_NEW_AREA" then
         p.transition=GetTime()
     else return end
-    if p.success and p.transition then
+    if p.success and p.transition and math.abs(p.success-p.transition)<=5 and not p.retriesScheduled then
+        p.retriesScheduled=true
         if C_Timer and C_Timer.After then
             for _,delay in ipairs({0,.15,.4,1}) do
                 C_Timer.After(delay,function() WG:TryArrivalObservation(p) end)
@@ -412,10 +446,13 @@ function WG:InitializeArrivalLearning()
     if self.arrivalEvents then return end
     local f=CreateFrame("Frame")
     self.arrivalEvents=f
-    for _,event in ipairs({"UNIT_SPELLCAST_SUCCEEDED","UNIT_SPELLCAST_FAILED","UNIT_SPELLCAST_INTERRUPTED","PLAYER_ENTERING_WORLD","ZONE_CHANGED_NEW_AREA"}) do
+    for _,event in ipairs({"UNIT_SPELLCAST_SENT","UNIT_SPELLCAST_START","UNIT_SPELLCAST_SUCCEEDED","UNIT_SPELLCAST_FAILED","UNIT_SPELLCAST_INTERRUPTED","PLAYER_ENTERING_WORLD","ZONE_CHANGED_NEW_AREA"}) do
         pcall(f.RegisterEvent,f,event)
     end
-    f:SetScript("OnEvent",function(_,...) WG:ArrivalEvent(...) end)
+    f:SetScript("OnEvent",function(_,event,unit,a,b,c)
+        if event=="UNIT_SPELLCAST_SENT" then WG:ArrivalEvent(event,unit,b,c)
+        else WG:ArrivalEvent(event,unit,a,b) end
+    end)
 end
 -- Export only spell/item keys, map IDs and coordinates, never character GUIDs.
 function WG:ArrivalExport()
