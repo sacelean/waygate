@@ -437,6 +437,7 @@ end
 function WG:RefreshMapPanel(force)
     if not self.mapPanel or not self.mapPanel:IsShown() then return end
     if InCombatLockdown() then self.mapNeedsRefresh = true; return end
+    force=force or self.mapNeedsRefresh
     self.mapNeedsRefresh = false
     local scroll = self.mapScroll
     local width = math.max(210, math.floor(scroll:GetWidth() - 12))
