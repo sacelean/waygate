@@ -84,4 +84,42 @@ assert(WG.discoveryDeferred==true and #WG.entries==5,"defer protected refresh in
 combat=false
 WG:ScheduleDiscovery()
 assert(#WG.entries==6 and keys()["i:65360"],"refresh after combat")
+-- Discover known flyout children and use-spell descriptions without
+-- classifying unlearned children or unrelated effects.
+Enum.SpellBookItemType={Flyout=2}
+C_SpellBook.GetSpellBookSkillLineInfo=function() return {itemIndexOffset=0,numSpellBookItems=4} end
+local oldInfo=C_SpellBook.GetSpellBookItemInfo
+C_SpellBook.GetSpellBookItemInfo=function(index)
+    if index==4 then return {itemType=2,actionID=777} end
+    return oldInfo(index)
+end
+function GetFlyoutInfo() return "Travel","",3,true end
+function GetFlyoutSlotInfo(_,i)
+    if i==1 then return 123001,0,true,"Teleport: New city" end
+    if i==2 then return 123002,0,false,"Teleport: Unknown city" end
+    return 123003,0,true,"Blink"
+end
+items[2]=222555
+C_Item.GetItemSpell=function(id) if id==222555 then return "Return",12345 end end
+C_Spell.GetSpellDescription=function(id)
+    if id==12345 then return "Returns you to your Hearthstone location." end
+    if id==888777 then return "Teleports you to the entrance of a dungeon." end
+end
+WG:DiscoverTeleports()
+got=keys()
+assert(got["s:123001"] and not got["s:123002"] and not got["s:123003"])
+assert(got["i:222555"],"discover hearthstone effect by description")
+-- Filter changes must not erase a previously discovered owned toy.
+local filtered=true
+C_ToyBox.GetNumFilteredToys=function() return filtered and 1 or 0 end
+C_ToyBox.GetToyFromIndex=function() return 333555 end
+C_ToyBox.GetToyInfo=function() return 333555,"Wormhole: Test" end
+function PlayerHasToy(id) return id==333555 end
+WG:DiscoverTeleports()
+assert(keys()["t:333555"])
+filtered=false; WG:DiscoverTeleports()
+assert(keys()["t:333555"],"retain owned toy across filters")
+function PlayerHasToy() return false end
+WG:DiscoverTeleports()
+assert(not keys()["t:333555"],"remove no longer owned toy")
 print("Waygate discovery tests passed")

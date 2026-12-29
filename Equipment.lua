@@ -46,6 +46,32 @@ function WG:IsTeleportEquipment(id)
     local _,_,_,location=C_Item.GetItemInfoInstant(id)
     return slots[location]~=nil
 end
+-- Use the actual equipped slot: an item-ID cooldown can miss the equip delay.
+function WG:TeleportEquipmentSlot(entry)
+    if not entry or not entry.item then return end
+    local p=pending(self)
+    if p and p.item==entry.item and matches(p) then return p.slot end
+    if not C_Item or not C_Item.GetItemInfoInstant then return end
+    local _,_,_,location=C_Item.GetItemInfoInstant(entry.item)
+    for _,slot in ipairs(slots[location] or {}) do
+        if equipped(slot)==entry.item then return slot end
+    end
+end
+
+-- Only a Waygate-owned temporary transaction gets the green ready indicator.
+-- Keep it off while equipping, casting, restoring, or cooldown data is unknown.
+function WG:EquipmentTravelState(entry,remaining)
+    local p=pending(self)
+    if not p or not entry or entry.item~=p.item then return end
+    if p.restore then return "restoring" end
+    if self.equipmentEquipInFlight==p or not matches(p) then return "equipping" end
+    if p.attempted and (p.castGUID or p.awaitingCast) then return "casting" end
+    if remaining==nil then return "waiting" end
+    if remaining>0 then return "cooling" end
+    if InCombatLockdown() then return "waiting" end
+    return "ready"
+end
+
 local function originalBag(p)
     if not p.originalGUID or not C_Container or not ItemLocation or not C_Item.GetItemGUID then return end
     for bag=0,(NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS or 4) do
@@ -140,10 +166,19 @@ function WG:PrepareEquipmentClick(button,entry)
             return
         elseif matches(p) then
             local remaining=self:Remaining(entry)
-            if remaining==nil or remaining>0 then button:SetAttribute("type",nil); return end
+            if self:EquipmentTravelState(entry,remaining)~="ready" then
+                button:SetAttribute("type",nil)
+                return
+            end
             p.teleportGUID=p.teleportGUID or guid(p.slot)
             p.attempted=true
             p.castGUID=nil
+            p.awaitingCast=true
+            -- A rejected secure action can produce no cast event. Permit a
+            -- deliberate retry after a short grace period instead of getting stuck.
+            C_Timer.After(2,function()
+                if pending(self)==p then p.awaitingCast=nil end
+            end)
             return
         else
             if self.equipmentEquipInFlight==p then button:SetAttribute("type",nil); return end
@@ -166,8 +201,9 @@ function WG:PrepareEquipmentClick(button,entry)
         say(L.LOAD_WAIT)
         return
     end
-    local _,spell=C_Item.GetItemSpell(entry.item)
-    if not spell then return end
+    local _,spell
+    if C_Item.GetItemSpell then _,spell=C_Item.GetItemSpell(entry.item) end
+    if not spell then button:SetAttribute("type",nil); say(L.LOAD_WAIT); return end
     local who=character()
     if not who or not self.db then button:SetAttribute("type",nil); return end
     self.db.equipmentTransactions=self.db.equipmentTransactions or {}
