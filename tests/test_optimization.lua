@@ -106,7 +106,7 @@ local function widget()
         if k:match("^Set") or k=="ClearAllPoints" or k=="UpdateCollapsedState" then return function() end end
     end})
 end
-W.L.FAVORITE_ADD="Add"; W.L.FAVORITE_REMOVE="Remove"; W.L.PREVIEW_SHOW="Map"
+W.L.FAVORITES="Favorites"; W.L.FAVORITE_ADD="Add"; W.L.FAVORITE_REMOVE="Remove"; W.L.PREVIEW_SHOW="Map"
 W.mapPanel={IsShown=function() return true end}
 W.mapRows={}
 W.mapScroll={GetWidth=function() return 260 end,GetHeight=function() return 75 end,
@@ -181,3 +181,61 @@ local oldMenu=menu; function InCombatLockdown() return true end
 W:OpenTeleportMenu({entry=b}); assert(menu==oldMenu)
 menu[1].click(); assert(not W.db.favorites[a.key])
 print("Waygate compact grid and context menu tests passed")
+
+-- Faction-aware section ordering is independent of translated names.
+function InCombatLockdown() return false end
+local faction="Horde"
+function UnitFactionGroup() return faction end
+function GetClientDisplayExpansionLevel() return 11 end
+function GetExpansionDisplayInfo() return {name="Midnight"} end
+local function destination(i,key,name,zone)
+    local v=entry(i,name,name,"")
+    v.continentKey=tostring(key); v.zone=zone or i
+    return v
+end
+local kalimdor=destination(11,12,"Zulu Kalimdor")
+local eastern=destination(12,13,"Alpha Eastern")
+local north=destination(13,113,"Beta North")
+local current=destination(14,2537,"Quel'Thalas",2393)
+local independent=destination(15,13,"Alpha Eastern",2509)
+local twar=destination(16,2274,"Khaz Algar")
+local dragon=destination(17,1978,"Dragon Isles")
+local favorite=destination(18,101,"Outland")
+local unknown=destination(19,"~","Unclassified")
+local child=destination(20,13,"Alpha Eastern",99999)
+function W:MapInfo(id)
+    if id==99999 then return {parentMapID=2512} end
+end
+W.entries={north,dragon,eastern,unknown,current,independent,twar,favorite,kalimdor,child}
+W.db.favorites={[favorite.key]=true}
+W.db.collapsed={}
+local function sections()
+    local headers,counts={},{}
+    for _,v in ipairs(W.mapRows) do
+        if v.heading.shown then headers[#headers+1]=v.heading.value end
+        if v.action.shown and v.action.entry then
+            local k=v.action.entry.key
+            counts[k]=(counts[k] or 0)+1
+        end
+    end
+    return table.concat(headers,"|"),counts
+end
+W:RefreshMapPanel(true)
+local order,counts=sections()
+assert(order=="Favorites|Midnight|Zulu Kalimdor|Alpha Eastern|Beta North|Khaz Algar|Dragon Isles|Unclassified",order)
+for _,v in ipairs(W.entries) do assert(counts[v.key]==1,"each teleport shown exactly once") end
+assert(W.mapRows[2].action.entry==favorite)
+faction="Alliance"; W:RefreshMapPanel()
+assert(sections()=="Favorites|Midnight|Alpha Eastern|Zulu Kalimdor|Beta North|Khaz Algar|Dragon Isles|Unclassified")
+W.db.favorites[favorite.key]=nil; W:RefreshMapPanel(true)
+assert(sections()=="Midnight|Alpha Eastern|Zulu Kalimdor|Beta North|Khaz Algar|Dragon Isles|Outland|Unclassified")
+W.db.favorites[current.key]=true
+W.mapFavoritesOnly=true; W:RefreshMapPanel()
+order,counts=sections()
+assert(order=="Favorites" and counts[current.key]==1 and not counts[independent.key])
+W.mapFavoritesOnly=false
+W.mapSearch.GetText=function() return "alpha eastern" end
+W:RefreshMapPanel()
+order,counts=sections()
+assert(order=="Midnight|Alpha Eastern" and counts[independent.key]==1 and counts[eastern.key]==1 and counts[child.key]==1)
+print("Waygate faction and expansion ordering tests passed")

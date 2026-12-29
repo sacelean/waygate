@@ -26,6 +26,8 @@ Waygate es un addon para **World of Warcraft Retail** que reúne accesos a telet
 
 ## Organización del catálogo
 
+La pestaña prioriza los favoritos en una sección propia (sin duplicarlos), después los destinos de la expansión actual y los continentes clásicos según la facción del personaje: Kalimdor primero para la Horda y Reinos del Este primero para la Alianza, seguidos de Rasganorte. Las demás regiones se ordenan principalmente de las expansiones más recientes a las más antiguas; los destinos sin clasificar quedan al final. El orden usa identificadores de mapa, no los nombres traducidos. Los mapas de expansiones futuras deberán incorporarse a la tabla de clasificación.
+
 Los destinos se clasifican según los datos de mapa del juego, utilizando `C_Map`, `UiMapID` y los nombres localizados del cliente. El objetivo es que el usuario encuentre cada destino según el lugar al que llega.
 
 Waygate reconstruye automáticamente el catálogo del personaje mediante `Discovery.lua`. Recorre los hechizos aprendidos, los objetos presentes en las bolsas y ranuras equipadas y los juguetes conocidos. El archivo `Data.lua` contiene **metadatos de destinos para identificadores conocidos**, no una lista de entradas que se muestren automáticamente: un teletransporte solo aparece cuando el personaje lo ha aprendido o lo tiene disponible. El escaneo también acepta nombres de habilidades o efectos de objeto claramente relacionados con teletransporte aunque no exista una entrada en la base de datos. Estos destinos sin mapeo se agrupan como «Destino sin clasificar». Para ampliar el catálogo geográfico, se añaden identificadores y sus `UiMapID` a `Data.lua`.

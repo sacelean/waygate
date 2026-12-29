@@ -478,6 +478,74 @@ function WG:MakeMapRow(index)
     return row
 end
 
+-- Use map IDs rather than localized names for faction and expansion ordering.
+-- Include independent zones which may be parented to the old continents
+-- instead of the expansion's overview map. Extend this table for new content.
+-- Sources: https://warcraft.wiki.gg/wiki/UiMapID
+-- https://www.wowhead.com/guide/list-of-zone-map-id-number-for-navigation-in-wow-and-tomtom-19501
+local expansionMaps={
+    [10]={[2274]=true,[2248]=true,[2214]=true,[2215]=true,[2255]=true,
+        [2339]=true,[2346]=true,[2369]=true,[2371]=true,[2472]=true},
+    [11]={[2537]=true,[2393]=true,[2395]=true,[2405]=true,[2406]=true,
+        [2413]=true,[2424]=true,[2437]=true,[2444]=true,[2509]=true,
+        [2512]=true,[2536]=true,[2541]=true,[2576]=true,[2587]=true,
+        [2599]=true,[2605]=true},
+}
+
+local function currentExpansion()
+    return GetClientDisplayExpansionLevel and GetClientDisplayExpansionLevel() or 11
+end
+
+local function expansionName(level)
+    local info=GetExpansionDisplayInfo and GetExpansionDisplayInfo(level)
+    return (info and info.name) or _G["EXPANSION_NAME"..level]
+        or (level==11 and "Midnight") or (level==10 and "The War Within")
+end
+
+local function isExpansionDestination(wg,entry,maps,cache)
+    if not maps or entry.home or entry.hearthstoneGroup then return false end
+    if maps[tonumber(entry.continentKey)] then return true end
+    local id=entry.zone or entry.continentMap
+    if not id then return false end
+    if cache[id]~=nil then return cache[id] end
+    local first=id
+    for _=1,16 do
+        if maps[id] then cache[first]=true; return true end
+        local info=wg:MapInfo(id)
+        local parent=info and info.parentMapID
+        if not parent or parent==0 or parent==id then break end
+        id=parent
+    end
+    cache[first]=false
+    return false
+end
+
+local olderContinentOrder={
+    [2274]=40, [2371]=41, -- The War Within
+    [1978]=50,            -- Dragon Isles
+    [1550]=60,            -- Shadowlands
+    [875]=70, [876]=71,   -- Zandalar / Kul Tiras (faction-adjusted below)
+    [619]=80, [905]=81,   -- Broken Isles / Argus
+    [572]=90,            -- Draenor
+    [424]=100,           -- Pandaria
+    [101]=110,           -- Outland
+}
+
+local function groupRank(key,faction)
+    if key=="favorites" then return 0 end
+    if key=="current" then return 1 end
+    local id=tonumber(key)
+    if id==12 then return faction=="Horde" and 10 or 11 end -- Kalimdor
+    if id==13 then return faction=="Horde" and 11 or 10 end -- Eastern Kingdoms
+    if id==113 then return 20 end -- Northrend
+    if id==875 or id==876 then
+        local preferred=faction=="Horde" and 875 or 876
+        return id==preferred and 70 or 71
+    end
+    if key=="~" or key=="other" then return 1000 end
+    return olderContinentOrder[id] or 500
+end
+
 function WG:RefreshMapPanel(force)
     if not self.mapPanel or not self.mapPanel:IsShown() then return end
     if InCombatLockdown() then self.mapNeedsRefresh = true; return end
@@ -487,21 +555,34 @@ function WG:RefreshMapPanel(force)
     local width = math.max(210, math.floor(scroll:GetWidth() - 12))
     self.mapContent:SetWidth(width)
     local query = (self.mapSearch:GetText() or ""):lower():match("^%s*(.-)%s*$")
+    local faction=UnitFactionGroup and UnitFactionGroup("player") or nil
+    local expansion=currentExpansion()
     local view=self.mapView
     if not force and view and view.entries==self.entries and view.width==width
-        and view.query==query and view.favorites==self.mapFavoritesOnly then
+        and view.query==query and view.favorites==self.mapFavoritesOnly
+        and view.faction==faction and view.expansion==expansion then
         self:UpdateMapCooldowns()
         return
     end
     local continents, byContinent = {}, {}
+    local maps,expansionCache=expansionMaps[expansion],{}
+    local currentName=maps and expansionName(expansion)
     for _, entry in ipairs(self.entries) do
         local available = self:IsAvailable(entry)
         local matching = query == "" or contains(entry.displayName,query) or contains(entry.destinationName,query) or contains(entry.displayZone,query) or contains(entry.zoneName,query) or contains(entry.continent,query)
         if matching and available and (not self.mapFavoritesOnly or self.db.favorites[entry.key]) then
-            local group = byContinent[entry.continentKey]
+            -- A favorite is promoted, not duplicated: it returns to its
+            -- normal geographical group immediately when unfavorited.
+            local key,name=entry.continentKey,entry.continent
+            if self.db.favorites[entry.key] then
+                key,name="favorites",L.FAVORITES
+            elseif currentName and isExpansionDestination(self,entry,maps,expansionCache) then
+                key,name="current",currentName
+            end
+            local group = byContinent[key]
             if not group then
-                group={name=entry.continent,zones={},zoneNames={}}
-                byContinent[entry.continentKey]=group
+                group={key=key,name=name,zones={},zoneNames={}}
+                byContinent[key]=group
                 table.insert(continents,group)
             end
             if not group.zones[entry.zoneName] then
@@ -511,19 +592,25 @@ function WG:RefreshMapPanel(force)
             table.insert(group.zones[entry.zoneName],entry)
         end
     end
-    table.sort(continents, function(a,b) return a.name < b.name end)
+    table.sort(continents,function(a,b)
+        local ar,br=groupRank(a.key,faction),groupRank(b.key,faction)
+        if ar~=br then return ar<br end
+        if a.name~=b.name then return a.name<b.name end
+        return tostring(a.key)<tostring(b.key)
+    end)
     local rows={}
     for _,continent in ipairs(continents) do
-        local ck="c:"..continent.name
+        local ck=continent.key=="favorites" and "section:favorites"
+            or continent.key=="current" and "section:expansion:"..expansion
+            or "c:"..continent.name
         table.insert(rows,{kind="continent",key=ck,text=continent.name})
         if query ~= "" or (not self.db.collapseAll and not self.db.collapsed[ck]) then
             table.sort(continent.zoneNames)
             for _,zone in ipairs(continent.zoneNames) do
                 table.sort(continent.zones[zone],function(a,b)
-                    local aFav = self.db.favorites[a.key] and 1 or 0
-                    local bFav = self.db.favorites[b.key] and 1 or 0
-                    if aFav ~= bFav then return aFav > bFav end
-                    return (a.displayName or "") < (b.displayName or "")
+                    local an,bn=a.displayName or "",b.displayName or ""
+                    if an~=bn then return an<bn end
+                    return tostring(a.key)<tostring(b.key)
                 end)
                 for _,e in ipairs(continent.zones[zone]) do table.insert(rows,{kind="teleport",entry=e}) end
             end
@@ -611,7 +698,8 @@ function WG:RefreshMapPanel(force)
     self:UpdateMapCooldowns()
     self.mapContent:SetHeight(math.max(1,y))
     scroll:SetVerticalScroll(math.min(oldScroll,math.max(0,y-scroll:GetHeight())))
-    self.mapView={entries=self.entries,width=width,query=query,favorites=self.mapFavoritesOnly}
+    self.mapView={entries=self.entries,width=width,query=query,favorites=self.mapFavoritesOnly,
+        faction=faction,expansion=expansion}
 end
 
 function WG:UpdateMapCooldowns()
