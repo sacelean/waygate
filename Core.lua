@@ -225,6 +225,11 @@ function TC:Cooldown(e)
         if cd then return cd.startTime,cd.duration,cd.modRate end
     else
         local id=e.toy or e.item
+        local slot=not e.toy and self.TeleportEquipmentSlot and self:TeleportEquipmentSlot(e)
+        if slot and GetInventoryItemCooldown then
+            local start,duration=GetInventoryItemCooldown("player",slot)
+            return start,duration,1
+        end
         if id and C_Item and C_Item.GetItemCooldown then
             local start,duration=C_Item.GetItemCooldown(id)
             return start,duration,1
@@ -234,7 +239,8 @@ end
 
 function TC:RemainingFromCooldown(start,duration,rate)
     if issecretvalue and (issecretvalue(start) or issecretvalue(duration) or issecretvalue(rate)) then return nil end
-    if type(start)~="number" or type(duration)~="number" or start<=0 or duration<=1.5 then return 0 end
+    if type(start)~="number" or type(duration)~="number" then return nil end
+    if start<=0 or duration<=1.5 then return 0 end
     return math.max(0,start+duration-GetTime())
 end
 function TC:Remaining(e)
