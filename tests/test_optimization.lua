@@ -177,9 +177,28 @@ W:OpenTeleportMenu({entry=a}); assert(menu[1].title=="Remove")
 menu[1].click(); assert(not W.db.favorites[a.key])
 menu[2].click(); assert(shown==a)
 a.variable=true; W:OpenTeleportMenu({entry=a}); assert(not menu[2].enabled)
-local oldMenu=menu; function InCombatLockdown() return true end
+-- Right-click defaults to the context menu. Direct navigation is opt-in,
+-- and Shift + right-click (or variable destinations) still opens favorites.
+local shift=false
+function IsShiftKeyDown() return shift end
+shown=nil
+W:HandleTeleportRightClick({entry=b})
+assert(menu[2].enabled and shown==nil)
+W.db.previewDirectRight=true
+local oldMenu=menu
+W:HandleTeleportRightClick({entry=b})
+assert(shown==b and menu==oldMenu)
+shift=true; shown=nil
+W:HandleTeleportRightClick({entry=b})
+assert(menu~=oldMenu and shown==nil)
+shift=false
+W:HandleTeleportRightClick({entry=a})
+assert(not menu[2].enabled and shown==nil)
+oldMenu=menu; function InCombatLockdown() return true end
 W:OpenTeleportMenu({entry=b}); assert(menu==oldMenu)
+W:HandleTeleportRightClick({entry=b}); assert(menu==oldMenu and shown==nil)
 menu[1].click(); assert(not W.db.favorites[a.key])
+W.db.previewDirectRight=nil
 print("Waygate compact grid and context menu tests passed")
 
 -- Faction-aware section ordering is independent of translated names.

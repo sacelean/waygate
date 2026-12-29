@@ -75,6 +75,22 @@ function WG:OpenTeleportMenu(button)
     end)
 end
 
+-- Optional shortcut: direct map navigation on right-click. Shift preserves
+-- access to favorites and the context menu; variable destinations also
+-- keep their menu because they have no fixed map to navigate to.
+function WG:HandleTeleportRightClick(button)
+    local entry=button.entry
+    if InCombatLockdown() or not entry or not self.db then return end
+    if self.db.previewDirectRight==true
+        and not (IsShiftKeyDown and IsShiftKeyDown())
+        and self:FixedDestination(entry) then
+        GameTooltip:Hide()
+        self:ShowDestination(entry)
+    else
+        self:OpenTeleportMenu(button)
+    end
+end
+
 -- Secure teleport buttons must already be configured when clicked in
 -- combat. Outside combat, hearthstone buttons can choose an owned variant
 -- during PreClick and update the action before Blizzard executes it.
@@ -228,6 +244,7 @@ function WG:InitializeMapPanel()
                 root:CreateCheckbox(title,function()
                     return WG.db[key]==nil and default or WG.db[key]==true
                 end,function()
+                    if InCombatLockdown() then return end
                     local enabled=WG.db[key]==nil and default or WG.db[key]==true
                     WG.db[key]=not enabled
                     if key=="previewLearn" and enabled then WG:ClearArrivalObservation() end
@@ -235,8 +252,9 @@ function WG:InitializeMapPanel()
                     WG:UpdateDestinationPin()
                 end)
             end
+            toggle("previewMapIcon",L.PREVIEW_MAP_ICON,true)
+            toggle("previewDirectRight",L.PREVIEW_DIRECT_RIGHT,false)
             toggle("previewLearn",L.PREVIEW_LEARN,true)
-            toggle("previewWaypoint",L.PREVIEW_WAYPOINT,false)
             root:CreateButton(L.PREVIEW_EXPORT,function() WG:ShowArrivalExport() end)
     end)
     -- Match the actual quest-log gear position, not an estimated center.
@@ -422,7 +440,7 @@ function WG:MakeMapRow(index)
     end)
     action:HookScript("OnMouseUp",function(b,mouseButton)
         if mouseButton=="RightButton" and b:IsMouseOver() then
-            WG:OpenTeleportMenu(b)
+            WG:HandleTeleportRightClick(b)
         end
     end)
     local image = action:CreateTexture(nil, "ARTWORK")
@@ -470,6 +488,9 @@ function WG:MakeMapRow(index)
         if b.fullPlace then GameTooltip:AddLine(b.fullPlace,.85,.85,.85,true) end
         if b.entry.item and WG:IsTeleportEquipment(b.entry.item) then
             GameTooltip:AddLine(L.EQUIP_TIP,0.7,0.7,0.7,true)
+        end
+        if WG.db.previewDirectRight==true and WG:FixedDestination(b.entry) then
+            GameTooltip:AddLine(L.PREVIEW_RIGHT_HINT,.7,.7,.7,true)
         end
         if not WG:IsAvailable(b.entry) then GameTooltip:AddLine(L.UNAVAILABLE, 1, 0.4, 0.4) end
         GameTooltip:Show()

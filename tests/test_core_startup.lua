@@ -32,7 +32,9 @@ function CreateFrame()
 end
 assert(loadfile("Core.lua"))("Waygate",WG)
 assert(type(handler)=="function","startup event handler")
+WaygateDB={previewWaypoint=true,previewMapIcon=false,previewDirectRight=true}
 handler(nil,"ADDON_LOADED","Waygate")
+assert(WG.db.previewWaypoint==nil and WG.db.previewMapIcon==false and WG.db.previewDirectRight==true)
 assert(WG.db and WG.attachCalls==1,"map tab must attach on startup")
 assert(WG.scanScheduled,"discovery should start AFTER map tab attachment")
 assert(type(WorldMapFrame.onShow)=="function","map must be hooked")

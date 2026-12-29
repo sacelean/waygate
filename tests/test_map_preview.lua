@@ -156,6 +156,34 @@ WG:UpdateDestinationPin()
 assert(not activePin and acquired==3)
 WG:ClearDestinationPreview()
 assert(not WG.previewDestination and not WG.previewPin)
+-- Hiding the icon removes only our pin, not the current preview or return map.
+WG.db={previewMapIcon=false,previewWaypoint=true}
+function InCombatLockdown() return false end
+WorldMapFrame.SetMapID=function(_,id) mapID=id end
+C_Map.CanSetUserWaypointOnMap=function() error("Waygate must not query or create waypoints") end
+C_Map.GetUserWaypoint=function() error("Waygate must not touch existing waypoints") end
+C_Map.SetUserWaypoint=function() error("Waygate must not create waypoints") end
+local originalResolver=WG.ResolveDestination
+WG.ResolveDestination=function() return {mapID=542,x=.3557,y=.3349,precision="approximate"} end
+mapID=84
+WG:ShowDestination({destinationName="Test"})
+assert(mapID==542 and WG.previewDestination and WG.previewPreviousMap==84)
+assert(not activePin and acquired==3)
+WG.db.previewMapIcon=true
+WG:UpdateDestinationPin()
+assert(acquired==4 and activePin)
+WG.db.previewMapIcon=false
+WG:UpdateDestinationPin()
+assert(not activePin and WG.previewDestination and WG.previewPreviousMap==84)
+WG:UpdateDestinationPin()
+assert(acquired==4,"hidden icon must not be recreated by refresh")
+WG:ReturnFromDestination()
+assert(mapID==84 and not WG.previewDestination and not WG.previewPin)
+WG.ResolveDestination=originalResolver
+WG.db={}
+C_Map.CanSetUserWaypointOnMap=nil
+C_Map.GetUserWaypoint=nil
+C_Map.SetUserWaypoint=nil
 print("Waygate native map pin lifecycle tests passed")
 
 -- The portal protrudes beyond its circular precision medallion.

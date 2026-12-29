@@ -284,7 +284,8 @@ end
 function WG:UpdateDestinationPin()
     local map=WorldMapFrame
     local d=self.previewDestination
-    if not d or not map or not map:IsShown() or map:GetMapID()~=d.mapID
+    if (self.db and self.db.previewMapIcon==false) or not d
+        or not map or not map:IsShown() or map:GetMapID()~=d.mapID
         or not validPosition(d.x,d.y) then
         self:RemoveDestinationPin()
         return
@@ -328,12 +329,6 @@ function WG:ShowDestination(e)
     if self.previewBack then self.previewBack:Enable(); self.previewBack:Show() end
     if self.previewStatus then self.previewStatus:SetText(self:PreviewPrecision(d)) end
     self:UpdateDestinationPin()
-    -- Optional, explicit opt-in; never replace the player's existing waypoint.
-    if self.db.previewWaypoint==true and d.x and C_Map.CanSetUserWaypointOnMap
-        and C_Map.GetUserWaypoint and C_Map.SetUserWaypoint and UiMapPoint
-        and not C_Map.GetUserWaypoint() and C_Map.CanSetUserWaypointOnMap(d.mapID) then
-        pcall(C_Map.SetUserWaypoint,UiMapPoint.CreateFromCoordinates(d.mapID,d.x,d.y))
-    end
 end
 function WG:ReturnFromDestination()
     if InCombatLockdown() then return end

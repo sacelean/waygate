@@ -5,8 +5,9 @@ local defaults = { favorites={}, collapsed={}, hideMissing=false, showTooltips=t
 local function startup()
     WaygateDB = WaygateDB or {}
     TC.db = WaygateDB
-    -- Discard the retired marker animation preference.
+    -- Discard retired preferences without touching the player's own waypoints.
     TC.db.previewPulse=nil
+    TC.db.previewWaypoint=nil
     for key,value in pairs(defaults) do
         if TC.db[key] == nil then TC.db[key] = type(value)=="table" and {} or value end
     end
