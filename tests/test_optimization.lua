@@ -1,0 +1,45 @@
+local WG={}
+function WG:PrepareEntries() end
+function InCombatLockdown() return false end
+local queued={}
+C_Timer={After=function(delay,fn) queued[#queued+1]={delay=delay,fn=fn} end}
+local function flush()
+    local q=queued; queued={}
+    for _,v in ipairs(q) do v.fn() end
+end
+WG.candidates={{spell=1},{item=2},{toy=3}}
+local spellScans,itemScans,toyScans=0,0,0
+Enum={SpellBookSpellBank={Player=1}}
+C_SpellBook={IsSpellKnown=function() spellScans=spellScans+1; return true end}
+C_Container={GetContainerNumSlots=function() itemScans=itemScans+1; return 0 end,GetContainerItemID=function() end}
+function PlayerHasToy() toyScans=toyScans+1; return true end
+assert(loadfile("Discovery.lua"))("Waygate",WG)
+WG:ScheduleDiscovery(); flush()
+local entries=WG.entries
+local s,i,t=spellScans,itemScans,toyScans
+WG:ScheduleDiscovery("items"); WG:ScheduleDiscovery("items")
+assert(#queued==1)
+flush()
+assert(spellScans==s and toyScans==t and itemScans>i,"inventory-only scan")
+assert(WG.entries==entries,"unchanged scan should preserve entries")
+i=itemScans
+WG:ScheduleDiscovery("spells"); WG:ScheduleDiscovery("toys"); flush()
+assert(spellScans>s and toyScans>t and itemScans==i,"merge dirty categories")
+-- Cooldowns: no duplicate queries or widget updates for unchanged values.
+local W={L={}}
+local function load(path) assert(loadfile(path))("Waygate",W) end
+function CreateFrame() return {RegisterEvent=function() end,SetScript=function() end} end
+load("Core.lua"); load("MapPanel.lua")
+local calls,sets,clears=0,0,0
+local now=100
+function GetTime() return now end
+function W:Cooldown() calls=calls+1; return 100,10,1 end
+W.mapPanel={IsVisible=function() return true end}
+W.mapRows={{action={IsShown=function() return true end,entry={spell=1}},
+    image={SetDesaturated=function() end},
+    cd={SetCooldown=function() sets=sets+1 end,Clear=function() clears=clears+1 end}}}
+W:UpdateMapCooldowns(); W:UpdateMapCooldowns()
+assert(calls==2 and sets==1 and clears==0)
+now=111; W:UpdateMapCooldowns(); W:UpdateMapCooldowns()
+assert(calls==4 and sets==1 and clears==1)
+print("Waygate optimization tests passed")

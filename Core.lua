@@ -5,6 +5,8 @@ local defaults = { favorites={}, collapsed={}, hideMissing=false, showTooltips=t
 local function startup()
     WaygateDB = WaygateDB or {}
     TC.db = WaygateDB
+    -- Discard the retired marker animation preference.
+    TC.db.previewPulse=nil
     for key,value in pairs(defaults) do
         if TC.db[key] == nil then TC.db[key] = type(value)=="table" and {} or value end
     end
@@ -13,6 +15,7 @@ local function startup()
     -- never prevent the map interface from being initialized.
     TC:WatchWorldMap()
     TC:AttachIntegration()
+    if TC.InitializeArrivalLearning then TC:InitializeArrivalLearning() end
     TC:ScheduleDiscovery()
 end
 
@@ -47,7 +50,7 @@ function TC:WatchWorldMap()
         TC:AttachIntegration()
     end)
 end
-TC.event:SetScript("OnEvent",function(_,event,arg)
+TC.event:SetScript("OnEvent",function(_,event,arg,success)
     if event=="ADDON_LOADED" then
         if arg==name then startup()
         elseif TC.db and arg=="Blizzard_WorldMap" then
@@ -61,7 +64,31 @@ TC.event:SetScript("OnEvent",function(_,event,arg)
         TC:WatchWorldMap()
         TC:AttachIntegration()
     end
-    TC:ScheduleDiscovery()
+    -- Only inventory, spells or toys affected by the event need rescanning.
+    if event=="GET_ITEM_INFO_RECEIVED" then
+        local id=arg
+        if success==false or not id or not ((TC.observedItems and TC.observedItems[id]) or
+            (TC.requestedItemNames and TC.requestedItemNames[id])) then return end
+        TC.itemInfoSeen=TC.itemInfoSeen or {}
+        if TC.itemInfoSeen[id] then return end
+        TC.itemInfoSeen[id]=true
+        TC:ScheduleDiscovery("items")
+    elseif event=="BAG_UPDATE_DELAYED" or event=="PLAYER_EQUIPMENT_CHANGED" then
+        TC:ScheduleDiscovery("items")
+    elseif event=="TOYS_UPDATED" or event=="NEW_TOY_ADDED" then
+        TC:ScheduleDiscovery("toys")
+    elseif event=="PLAYER_REGEN_ENABLED" then
+        if TC.discoveryDeferred then TC:ScheduleDiscovery("resume") end
+    elseif event=="PLAYER_ENTERING_WORLD" then
+        TC.journalEntrancesCache=nil
+        TC:ScheduleDiscovery()
+    elseif event=="SKILL_LINES_CHANGED" or event=="TRADE_SKILL_LIST_UPDATE"
+        or event=="UPDATE_FACTION" or event=="ACHIEVEMENT_EARNED" then
+        TC:ScheduleDiscovery("spells")
+        TC:ScheduleDiscovery("toys")
+    else
+        TC:ScheduleDiscovery("spells")
+    end
 end)
 
 function TC:Key(e)
@@ -74,7 +101,13 @@ function TC:IsAvailable(e)
 end
 function TC:MapInfo(id)
     if not id or not C_Map or not C_Map.GetMapInfo then return nil end
-    return C_Map.GetMapInfo(id)
+    self.mapInfoCache=self.mapInfoCache or {}
+    local info=self.mapInfoCache[id]
+    if not info then
+        info=C_Map.GetMapInfo(id)
+        if info and info.name and info.name~="" then self.mapInfoCache[id]=info end
+    end
+    return info
 end
 function TC:Location(e)
     if e.home then return "~", L.OTHER, L.HOME_GROUP end
@@ -112,7 +145,13 @@ function TC:Name(e)
     if id then
         local n = C_Item and C_Item.GetItemInfo and C_Item.GetItemInfo(id)
         if n then return n end
-        if C_Item and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(id) end
+        if C_Item and C_Item.RequestLoadItemDataByID then
+            self.requestedItemNames=self.requestedItemNames or {}
+            if not self.requestedItemNames[id] then
+                self.requestedItemNames[id]=true
+                C_Item.RequestLoadItemDataByID(id)
+            end
+        end
     end
     return (e.toy and L.TOY or e.item and L.ITEM or L.SPELL) .. " #" .. (id or e.spell)
 end
@@ -131,12 +170,49 @@ function TC:Icon(e)
     if id and C_Item and C_Item.GetItemIconByID then return C_Item.GetItemIconByID(id) end
     return 134400
 end
+-- Presentation only: cities often have their own UI map rather than
+-- being children of the surrounding zone. Never change the arrival map.
+-- Map identifiers: https://warcraft.wiki.gg/wiki/UiMapID
+local cityRegions={
+    [84]=37, [85]=1, [87]=27, [88]=7, [89]=57, [90]=18,
+    [103]=97, [110]=94, [125]=127, [627]=619,
+    [1161]=895, [1165]=862, [1670]=1550, [2112]=2025,
+    [2339]=2248, [2393]=2395, [2605]=2395,
+}
+function TC:DestinationLabels(e)
+    local zone=e.zoneName or L.UNCLASSIFIED
+    if e.home or e.hearthstoneGroup then return L.HOME_GROUP,e.displayName or self:Name(e) end
+    if e.variable or e.continentMap then return L.VARIABLE,e.displayName or self:Name(e) end
+    if not e.zone then return L.UNCLASSIFIED,e.displayName or self:Name(e) end
+    local dungeon=e.dungeonMap and self:MapInfo(e.dungeonMap)
+    local place=dungeon and dungeon.name
+    if not place and e.dungeon then
+        if self.MatchDungeonEntrance then
+            local entrance=self:MatchDungeonEntrance(e)
+            place=entrance and entrance.name
+        end
+        -- A learned spell may be available before the journal entry is
+        -- discovered. Keep its localized name rather than invent a place.
+        if not place or place=="" then place=e.displayName or self:Name(e) end
+    end
+    local region=cityRegions[e.zone] and self:MapInfo(cityRegions[e.zone])
+    if region and region.name and region.name~="" and region.name~=zone then
+        return region.name,place or zone
+    end
+    -- For a known sublocation, show the localized name from the client.
+    local sub=e.destinationMap and self:MapInfo(e.destinationMap)
+    if not place and sub and sub.name~=zone then place=sub.name end
+    -- A zone-only entry has no documented more specific place.
+    return zone,place~=zone and place or nil
+end
 function TC:PrepareEntries()
     for _,e in ipairs(self.entries) do
         e.key=self:Key(e)
+        e.displayName=self:Name(e)
+        e.displayIcon=self:Icon(e)
         e.continentKey,e.continent,e.zoneName=self:Location(e)
-        local dungeon=e.dungeonMap and self:MapInfo(e.dungeonMap)
-        e.destinationName=dungeon and dungeon.name or (e.dungeon and self:Name(e)) or e.zoneName
+        e.displayZone,e.displayPlace=self:DestinationLabels(e)
+        e.destinationName=e.displayPlace or e.zoneName
     end
 end
 function TC:Cooldown(e)
@@ -156,11 +232,13 @@ function TC:Cooldown(e)
     end
 end
 
-function TC:Remaining(e)
-    local start,duration,rate=self:Cooldown(e)
+function TC:RemainingFromCooldown(start,duration,rate)
     if issecretvalue and (issecretvalue(start) or issecretvalue(duration) or issecretvalue(rate)) then return nil end
     if type(start)~="number" or type(duration)~="number" or start<=0 or duration<=1.5 then return 0 end
     return math.max(0,start+duration-GetTime())
+end
+function TC:Remaining(e)
+    return self:RemainingFromCooldown(self:Cooldown(e))
 end
 function TC:FormatRemaining(seconds)
     if not seconds or seconds<=0 then return "" end

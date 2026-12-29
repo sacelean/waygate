@@ -81,7 +81,7 @@ end
 local function scanItems()
     local items={}
     if C_Container and C_Container.GetContainerNumSlots and C_Container.GetContainerItemID then
-        local last=NUM_BAG_SLOTS or 4
+        local last=NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS or 4
         for bag=BACKPACK_CONTAINER or 0,last do
             local slots=C_Container.GetContainerNumSlots(bag) or 0
             for slot=1,slots do
@@ -119,11 +119,16 @@ local function scanToys(registered)
     return toys
 end
 
-function WG:DiscoverTeleports()
+function WG:DiscoverTeleports(dirty)
     if InCombatLockdown() then
         self.discoveryDeferred=true
+        self.discoveryDirty=self.discoveryDirty or {}
+        self.discoveryDirty.all=true
         return
     end
+    dirty=dirty or {all=true}
+    local cache=self.discoveryCache or {}
+    self.discoveryCache=cache
     self.discoveryDeferred=false
     local registry=self.candidates or self.entries or {}
     -- Migrate individual hearthstone favorites exactly once. Otherwise
@@ -140,17 +145,50 @@ function WG:DiscoverTeleports()
         end
         self.db.hearthstoneCatalogMigrated=true
     end
-    local bySpell,byItem,byToy={},{},{}
-    for _,candidate in ipairs(registry) do
-        if candidate.spell then bySpell[candidate.spell]=candidate end
-        if candidate.item then byItem[candidate.item]=candidate end
-        if candidate.toy then byToy[candidate.toy]=candidate end
+    if cache.registry~=registry then
+        cache.registry=registry
+        cache.bySpell,cache.byItem,cache.byToy={},{},{}
+        for _,candidate in ipairs(registry) do
+            if candidate.spell then cache.bySpell[candidate.spell]=candidate end
+            if candidate.item then cache.byItem[candidate.item]=candidate end
+            if candidate.toy then cache.byToy[candidate.toy]=candidate end
+        end
+        dirty.all=true
     end
-    local known={}
-    scanSpellbook(known)
-    for id in pairs(bySpell) do if knownSpell(id) then known[id]=true end end
-    local ownedItems=scanItems()
-    local ownedToys=scanToys(byToy)
+    local bySpell,byItem,byToy=cache.bySpell,cache.byItem,cache.byToy
+    if dirty.all or dirty.spells or not cache.known then
+        cache.known={}
+        cache.dungeons={}
+        scanSpellbook(cache.known)
+        for id in pairs(bySpell) do if knownSpell(id) then cache.known[id]=true end end
+        for id in pairs(cache.known) do
+            cache.dungeons[id]=(bySpell[id] and bySpell[id].dungeon) or dungeonTeleportDescription(id)
+        end
+    end
+    if dirty.all or dirty.items or not cache.ownedItems then
+        cache.ownedItems=scanItems()
+        self.observedItems=cache.ownedItems
+        cache.travelItems={}
+        for id in pairs(cache.ownedItems) do
+            local meta=byItem[id]
+            if byToy[id] then meta=nil
+            elseif not meta and C_Item and C_Item.GetItemSpell then
+                local spellName=C_Item.GetItemSpell(id)
+                if travelName(spellName,false) then meta={} end
+            end
+            if meta then cache.travelItems[id]=meta end
+        end
+    end
+    if dirty.all or dirty.toys or not cache.ownedToys then
+        cache.ownedToys=scanToys(byToy)
+        cache.usableToys={}
+        for id in pairs(cache.ownedToys) do
+            if not C_ToyBox or not C_ToyBox.IsToyUsable or C_ToyBox.IsToyUsable(id)~=false then
+                cache.usableToys[id]=true
+            end
+        end
+    end
+    local known=cache.known
     local entries,added={},{}
     local function add(kind,id,metadata)
         local key=(kind=="spell" and "s:" or kind=="toy" and "t:" or "i:")..id
@@ -169,22 +207,10 @@ function WG:DiscoverTeleports()
     -- C_Spell.GetSpellInfo: its name can differ from the spellbook label.
     for id in pairs(known) do
         add("spell",id,bySpell[id])
-        if dungeonTeleportDescription(id) then entries[#entries].dungeon=true end
+        if cache.dungeons[id] then entries[#entries].dungeon=true end
     end
-    for id in pairs(ownedItems) do
-        local meta=byItem[id]
-        if byToy[id] then meta=nil
-        elseif not meta and C_Item and C_Item.GetItemSpell then
-            local spellName=C_Item.GetItemSpell(id)
-            if travelName(spellName,false) then meta={} end
-        end
-        if meta then add("item",id,meta) end
-    end
-    for id in pairs(ownedToys) do
-        local meta=byToy[id]
-        local usable=not C_ToyBox or not C_ToyBox.IsToyUsable or C_ToyBox.IsToyUsable(id)~=false
-        if usable then add("toy",id,meta) end
-    end
+    for id,meta in pairs(cache.travelItems) do add("item",id,meta) end
+    for id in pairs(cache.usableToys) do add("toy",id,byToy[id]) end
 
     -- Different hearthstone animations share the same home destination.
     -- Only explicit home-marked item/toy variants are grouped; e.g.
@@ -209,8 +235,30 @@ function WG:DiscoverTeleports()
         }
         other[#other+1]=group
     end
+    local previous=self.entries
     self.entries=other
     self:PrepareEntries()
+    -- Compare presentation and ownership, including hearthstone variants.
+    -- Keep the previous rows/actions when a scan has not changed anything.
+    local function signature(list)
+        local result={}
+        for _,e in ipairs(list or {}) do
+            local parts={e.key or "",e.displayName or "",e.displayIcon or "",
+                e.continentKey or "",e.continent or "",e.zoneName or "",
+                e.displayZone or "",e.displayPlace or "",e.destinationName or "",
+                e.zone or "",e.dungeonMap or "",e.journalInstanceID or "",e.dungeon and "dungeon" or ""}
+            for _,v in ipairs(e.variants or {}) do parts[#parts+1]=v.key end
+            result[#result+1]=table.concat(parts,"\31")
+        end
+        table.sort(result)
+        return table.concat(result,"\30")
+    end
+    local nextSignature=signature(other)
+    if self.discoverySignature==nextSignature then
+        self.entries=previous
+    else
+        self.discoverySignature=nextSignature
+    end
 end
 
 -- Choose a different known hearthstone appearance when possible. This is
@@ -241,14 +289,18 @@ function WG:ChooseHearthstoneVariant(group, onActivation)
     return selected
 end
 
-function WG:ScheduleDiscovery()
+function WG:ScheduleDiscovery(kind)
+    self.discoveryDirty=self.discoveryDirty or {}
+    if kind~="resume" then self.discoveryDirty[kind or "all"]=true end
     if InCombatLockdown() then self.discoveryDeferred=true; return end
     if self.discoveryScheduled then return end
     self.discoveryScheduled=true
     local function run()
         self.discoveryScheduled=false
         if InCombatLockdown() then self.discoveryDeferred=true; return end
-        self:DiscoverTeleports()
+        local dirty=self.discoveryDirty
+        self.discoveryDirty={}
+        self:DiscoverTeleports(dirty)
         if self.mapPanel and self.mapPanel:IsShown() then
             self:RefreshMapPanel()
         end

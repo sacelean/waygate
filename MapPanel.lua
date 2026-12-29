@@ -16,7 +16,7 @@ local function smallButton(parent, title, width, onClick)
     caption:SetText(title)
     b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
     b:SetScript("OnClick", onClick)
-    return b
+    return b,caption
 end
 
 local function contains(source, query)
@@ -116,23 +116,113 @@ function WG:InitializeMapPanel()
     star:SetPoint("TOPLEFT",12,-48)
     local starText=label(star,"GameFontNormalSmall",L.FAVORITES)
     starText:SetPoint("LEFT",star,"RIGHT",3,0)
-    star:SetHitRectInsets(0,-100,0,0)
+    -- Limit the clickable label to its actual width, so it does not
+    -- intercept the nearby return arrow or preview status.
+    star:SetHitRectInsets(0,-math.ceil(starText:GetStringWidth()+4),0,0)
     star:SetChecked(self.mapFavoritesOnly and true or false)
     star:SetScript("OnClick",function(button)
         WG.mapFavoritesOnly=button:GetChecked() and true or false
         WG:RefreshMapPanel()
     end)
     self.mapFavoritesButton=star
-    local refresh=smallButton(panel,L.REFRESH,112,function()
+    local refresh,refreshText=smallButton(panel,L.REFRESH,112,function()
+        WG.requestedItemNames={}
+        WG.itemInfoSeen={}
+        WG.mapInfoCache=nil
+        WG.journalEntrancesCache=nil
         WG:ScheduleDiscovery()
     end)
-    refresh:SetPoint("TOPRIGHT",-14,-49)
+    refresh:SetWidth(math.ceil(refreshText:GetStringWidth()+12))
+    refresh:SetPoint("RIGHT",panel,"TOPRIGHT",-10,-60)
     refresh:SetScript("OnEnter",function(self)
         GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
         GameTooltip:SetText(L.REFRESH_TIP)
         GameTooltip:Show()
     end)
     refresh:SetScript("OnLeave",function() GameTooltip:Hide() end)
+    -- Compact native undo arrow, shown only while a preview can be undone.
+    local back=CreateFrame("Button",nil,panel)
+    back:SetSize(18,18)
+    back:SetPoint("LEFT",starText,"RIGHT",6,0)
+    local backIcon=back:CreateTexture(nil,"ARTWORK")
+    backIcon:SetAllPoints()
+    backIcon:SetAtlas("common-icon-undo")
+    back:SetNormalTexture(backIcon)
+    local backHighlight=back:CreateTexture(nil,"HIGHLIGHT")
+    backHighlight:SetAllPoints()
+    backHighlight:SetAtlas("common-icon-undo")
+    backHighlight:SetBlendMode("ADD")
+    backHighlight:SetAlpha(.4)
+    back:SetScript("OnClick",function() WG:ReturnFromDestination() end)
+    back:SetScript("OnEnter",function(b)
+        GameTooltip:SetOwner(b,"ANCHOR_RIGHT")
+        GameTooltip:SetText(L.PREVIEW_BACK)
+        GameTooltip:Show()
+    end)
+    back:SetScript("OnLeave",function() GameTooltip:Hide() end)
+    back:Disable()
+    back:Hide()
+    self.previewBack=back
+
+    -- Reuse the exact native quest-log settings dropdown template.
+    local options=CreateFrame("DropdownButton",nil,panel,"UIPanelIconDropdownButtonTemplate")
+    options:SetupMenu(function(_,root)
+            if InCombatLockdown() then return end
+            root:SetTag("MENU_WAYGATE_SETTINGS")
+            root:CreateTitle(L.PREVIEW_OPTIONS)
+            local function toggle(key,title,default)
+                root:CreateCheckbox(title,function()
+                    return WG.db[key]==nil and default or WG.db[key]==true
+                end,function()
+                    local enabled=WG.db[key]==nil and default or WG.db[key]==true
+                    WG.db[key]=not enabled
+                    if key=="previewLearn" and enabled then WG:ClearArrivalObservation() end
+                    WG:RefreshMapPanel()
+                    WG:UpdateDestinationPin()
+                end)
+            end
+            toggle("previewIcon",L.PREVIEW_ICON,true)
+            toggle("previewRight",L.PREVIEW_RIGHT,true)
+            toggle("previewLearn",L.PREVIEW_LEARN,true)
+            toggle("previewWaypoint",L.PREVIEW_WAYPOINT,false)
+            root:CreateButton(L.PREVIEW_EXPORT,function() WG:ShowArrivalExport() end)
+    end)
+    -- Match the actual quest-log gear position, not an estimated center.
+    -- The native control stays anchored even when its quest page is hidden.
+    local questScroll=log.QuestsFrame and log.QuestsFrame.ScrollFrame
+    local questSettings=questScroll and questScroll.SettingsDropdown
+    if questSettings then
+        options:SetPoint("CENTER",questSettings,"CENTER",0,0)
+    else
+        -- Retail QuestMapFrame.xml uses this exact TOPRIGHT offset.
+        options:SetPoint("TOPRIGHT",panel,"TOPRIGHT",19,25)
+    end
+    options:SetFrameLevel(border:GetFrameLevel()+1)
+    options:SetScript("OnEnter",function(b)
+        GameTooltip:SetOwner(b,"ANCHOR_RIGHT"); GameTooltip:SetText(L.PREVIEW_OPTIONS); GameTooltip:Show()
+    end)
+    options:SetScript("OnLeave",function() GameTooltip:Hide() end)
+    local status=label(panel,"GameFontHighlightSmall")
+    status:SetPoint("LEFT",back,"RIGHT",3,0)
+    status:SetPoint("RIGHT",refresh,"LEFT",-3,0)
+    status:SetJustifyH("CENTER")
+    status:SetWordWrap(false)
+    -- The complete localized precision label remains accessible even if
+    -- a long translation is truncated in the compact sidebar.
+    local statusHit=CreateFrame("Frame",nil,panel)
+    statusHit:SetAllPoints(status)
+    statusHit:EnableMouseMotion(true)
+    statusHit:SetScript("OnEnter",function(frame)
+        if not WG.previewDestination then return end
+        GameTooltip:SetOwner(frame,"ANCHOR_RIGHT")
+        GameTooltip:SetText(WG:PreviewPrecision(WG.previewDestination))
+        GameTooltip:Show()
+    end)
+    statusHit:SetScript("OnLeave",function(frame)
+        if GameTooltip:IsOwned(frame) then GameTooltip:Hide() end
+    end)
+    self.previewStatus=status
+    self:AttachPreviewMap(map)
     -- The same native ScrollFrameTemplate used by MapLegendFrame.xml.
     local scroll=CreateFrame("ScrollFrame","WaygateWorldMapScroll",panel,"ScrollFrameTemplate")
     scroll.scrollBarX=8
@@ -147,9 +237,8 @@ function WG:InitializeMapPanel()
     -- Template offsets are read on OnLoad, prior to these assignments.
     if scroll.ScrollBar then
         scroll.ScrollBar:ClearAllPoints()
-        -- Match the full-height track of Blizzard's map-side tabs. The
-        -- scroll viewport begins below Waygate's search/filter controls,
-        -- but the scrollbar track spans the *entire* panel.
+        -- Keep the original full-height scrollbar track independent of
+        -- the header controls, as in the original Waygate sidebar.
         scroll.ScrollBar:SetPoint("TOPLEFT",panel,"TOPRIGHT",8,2)
         scroll.ScrollBar:SetPoint("BOTTOMLEFT",panel,"BOTTOMRIGHT",8,-4)
     end
@@ -243,7 +332,7 @@ function WG:MakeMapRow(index)
     local headingText = heading.ButtonText
     headingText:SetWordWrap(false)
     local action = CreateFrame("Button", nil, parent, "SecureActionButtonTemplate")
-    action:SetHeight(29)
+    action:SetHeight(35)
     -- Secure actions must agree with the registered click phase, regardless
     -- of the player's global ActionButtonUseKeyDown setting.
     action:EnableMouse(true)
@@ -259,22 +348,51 @@ function WG:MakeMapRow(index)
         else
             setTeleportAction(button,entry)
             WG:PrepareEquipmentClick(button,entry)
+            local actionType=button:GetAttribute("type")
+            if actionType and actionType~="macro" then
+                WG:BeginArrivalObservation(entry)
+            else
+                WG:ClearArrivalObservation()
+            end
         end
     end)
+    action:HookScript("OnMouseUp",function(b,mouseButton)
+        if mouseButton=="RightButton" and b:IsMouseOver() and WG:PreviewOption("previewRight") then
+            WG:ShowDestination(b.entry)
+        end
+    end)
+    local preview=CreateFrame("Button",nil,parent)
+    preview:SetSize(23,23)
+    preview:SetNormalTexture("Interface\\AddOns\\Waygate\\Art\\WaygateIconInactive.tga")
+    preview:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight","ADD")
+    preview:SetScript("OnClick",function(b) WG:ShowDestination(b.entry) end)
+    preview:SetScript("OnEnter",function(b)
+        local d=WG:ResolveDestination(b.entry)
+        if not d then return end
+        GameTooltip:SetOwner(b,"ANCHOR_LEFT")
+        GameTooltip:SetText(L.PREVIEW_SHOW)
+        GameTooltip:AddLine(WG:PreviewPrecision(d),1,1,1,true)
+        GameTooltip:Show()
+    end)
+    preview:SetScript("OnLeave",function() GameTooltip:Hide() end)
     local image = action:CreateTexture(nil, "ARTWORK")
     image:SetSize(22, 22)
     image:SetPoint("LEFT", 6, 0)
-    local text = label(action, "GameFontHighlightSmall")
-    text:SetPoint("LEFT", image, "RIGHT", 6, 0)
-    text:SetPoint("RIGHT", action, "RIGHT", -62, 0)
-    local remaining=label(action,"GameFontHighlightSmall")
-    remaining:SetPoint("RIGHT",action,"RIGHT",-3,0)
-    remaining:SetTextColor(0.65,0.65,0.65)
+    local text = label(action, "GameFontNormalSmall")
+    text:SetPoint("TOPLEFT",action,"TOPLEFT",34,-3)
+    text:SetPoint("TOPRIGHT",action,"TOPRIGHT",-3,-3)
+    local place=label(action,"GameFontHighlightSmall")
+    place:SetPoint("TOPLEFT",text,"BOTTOMLEFT",0,-2)
+    place:SetPoint("TOPRIGHT",text,"BOTTOMRIGHT",0,-2)
+    place:SetTextColor(.85,.85,.85)
+    place:SetJustifyH("LEFT")
+    place:SetWordWrap(false)
     text:SetJustifyH("LEFT")
     text:SetWordWrap(false)
     local cd = CreateFrame("Cooldown", nil, action, "CooldownFrameTemplate")
     cd:SetAllPoints(image)
     cd:SetDrawEdge(false)
+    if cd.SetHideCountdownNumbers then cd:SetHideCountdownNumbers(false) end
     cd:EnableMouse(false)
     -- A native checkbox avoids the unsupported star glyph in WoW fonts.
     local favorite = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
@@ -282,7 +400,7 @@ function WG:MakeMapRow(index)
     favorite:SetScript("OnClick", function(b)
         if InCombatLockdown() or not b.entry then return end
         WG.db.favorites[b.entry.key] = b:GetChecked() and true or nil
-        WG:RefreshMapPanel()
+        WG:RefreshMapPanel(true)
     end)
     favorite:SetScript("OnEnter", function(b)
         GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
@@ -311,24 +429,31 @@ function WG:MakeMapRow(index)
         GameTooltip:Show()
     end)
     action:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    local row = {heading=heading,headingText=headingText,action=action,image=image,text=text,cd=cd,remaining=remaining,favorite=favorite}
+    local row = {heading=heading,headingText=headingText,action=action,image=image,text=text,cd=cd,place=place,favorite=favorite,preview=preview}
     self.mapRows[index]=row
     return row
 end
 
-function WG:RefreshMapPanel()
+function WG:RefreshMapPanel(force)
     if not self.mapPanel or not self.mapPanel:IsShown() then return end
     if InCombatLockdown() then self.mapNeedsRefresh = true; return end
+    force=force or self.mapNeedsRefresh
     self.mapNeedsRefresh = false
     local scroll = self.mapScroll
     local width = math.max(210, math.floor(scroll:GetWidth() - 12))
     self.mapContent:SetWidth(width)
     local query = (self.mapSearch:GetText() or ""):lower():match("^%s*(.-)%s*$")
+    local previewIcon=self:PreviewOption("previewIcon")
+    local view=self.mapView
+    if not force and view and view.entries==self.entries and view.width==width
+        and view.query==query and view.favorites==self.mapFavoritesOnly and view.previewIcon==previewIcon then
+        self:UpdateMapCooldowns()
+        return
+    end
     local continents, byContinent = {}, {}
-    self:PrepareEntries()
     for _, entry in ipairs(self.entries) do
         local available = self:IsAvailable(entry)
-        local matching = query == "" or contains(self:Name(entry),query) or contains(entry.destinationName,query) or contains(entry.zoneName,query) or contains(entry.continent,query)
+        local matching = query == "" or contains(entry.displayName,query) or contains(entry.destinationName,query) or contains(entry.displayZone,query) or contains(entry.zoneName,query) or contains(entry.continent,query)
         if matching and available and (not self.mapFavoritesOnly or self.db.favorites[entry.key]) then
             local group = byContinent[entry.continentKey]
             if not group then
@@ -355,7 +480,7 @@ function WG:RefreshMapPanel()
                     local aFav = self.db.favorites[a.key] and 1 or 0
                     local bFav = self.db.favorites[b.key] and 1 or 0
                     if aFav ~= bFav then return aFav > bFav end
-                    return self:Name(a) < self:Name(b)
+                    return (a.displayName or "") < (b.displayName or "")
                 end)
                 for _,e in ipairs(continent.zones[zone]) do table.insert(rows,{kind="teleport",entry=e}) end
             end
@@ -363,17 +488,26 @@ function WG:RefreshMapPanel()
     end
     if #rows == 0 then table.insert(rows,{kind="empty",text=L.EMPTY}) end
     local oldScroll = scroll:GetVerticalScroll()
+    local rowHeight=36
     for index,data in ipairs(rows) do
         local w = self.mapRows[index] or self:MakeMapRow(index)
-        w.heading:Hide(); w.action:Hide(); w.favorite:Hide()
-        local y = -(index-1)*30
+        w.heading:Hide(); w.action:Hide(); w.favorite:Hide(); w.preview:Hide(); w.preview.entry=nil
+        w.action.entry=nil; w.favorite.entry=nil
+        local y = -(index-1)*rowHeight
         if data.kind == "teleport" then
             local e=data.entry
             w.action:ClearAllPoints()
             w.action:SetPoint("TOPLEFT",self.mapContent,"TOPLEFT",10,y)
-            w.action:SetWidth(width-43)
+            local canPreview=self:FixedDestination(e) and previewIcon
+            w.action:SetWidth(width-(canPreview and 67 or 43))
+            if canPreview then
+                w.preview:ClearAllPoints()
+                w.preview:SetPoint("TOPRIGHT",self.mapContent,"TOPRIGHT",-28,y-6)
+                w.preview.entry=e
+                w.preview:Show()
+            end
             w.favorite:ClearAllPoints()
-            w.favorite:SetPoint("TOPRIGHT",self.mapContent,"TOPRIGHT",-4,y-3)
+            w.favorite:SetPoint("TOPRIGHT",self.mapContent,"TOPRIGHT",-4,y-6)
             -- Pick an initial usable action. PreClick chooses another
             -- randomly when the player uses this shared hearthstone row.
             local target=e
@@ -382,19 +516,12 @@ function WG:RefreshMapPanel()
             end
             if target then setTeleportAction(w.action,target) end
             w.action.entry=e; w.favorite.entry=e
-            w.image:SetTexture(self:Icon(e))
-            local available=self:IsAvailable(e)
-            w.image:SetDesaturated(not available)
-            -- Show the actual destination instead of the spell/item name.
-            -- Variable and unclassified destinations retain their source
-            -- names, since their real arrival zone cannot be inferred.
-            local destination=e.destinationName or e.zoneName
-            if not destination or destination==L.UNCLASSIFIED
-                or destination==L.VARIABLE or destination==L.HOME_GROUP then
-                destination=self:Name(e)
-            end
-            w.text:SetText(destination)
-            w.text:SetTextColor(available and 1 or .55, available and .85 or .55, available and .25 or .55)
+            w.image:SetTexture(e.displayIcon or self:Icon(e))
+            w.cooling=nil
+            w.text:SetText(e.displayZone or e.zoneName)
+            w.place:SetText(e.displayPlace or "")
+            w.text:SetTextColor(1,.85,.25)
+            w.place:SetTextColor(.85,.85,.85)
             w.favorite:SetChecked(self.db.favorites[e.key] and true or false)
             w.action:Show(); w.favorite:Show()
         elseif data.kind=="empty" then
@@ -403,6 +530,7 @@ function WG:RefreshMapPanel()
             w.heading:SetWidth(width)
             w.heading:SetText(data.text)
             w.heading.CollapseButton:Hide()
+            w.heading:SetScript("OnClick",nil)
             w.heading:Show()
         else
             -- Only continent rows use the Blizzard quest-group header.
@@ -417,17 +545,19 @@ function WG:RefreshMapPanel()
             w.heading.CollapseButton:UpdateCollapsedState(query=="" and self.db.collapsed[data.key] and true or false)
             w.heading:SetScript("OnClick",function()
                 WG.db.collapsed[data.key]=not WG.db.collapsed[data.key] or nil
-                WG:RefreshMapPanel()
+                WG:RefreshMapPanel(true)
             end)
             w.heading:Show()
         end
     end
     for n=#rows+1,#self.mapRows do
-        local w=self.mapRows[n]; w.heading:Hide(); w.action:Hide(); w.favorite:Hide()
+        local w=self.mapRows[n]; w.heading:Hide(); w.action:Hide(); w.favorite:Hide(); w.preview:Hide(); w.preview.entry=nil
+        w.action.entry=nil; w.favorite.entry=nil
     end
     self:UpdateMapCooldowns()
-    self.mapContent:SetHeight(math.max(1,#rows*30))
-    scroll:SetVerticalScroll(math.min(oldScroll,math.max(0,#rows*30-scroll:GetHeight())))
+    self.mapContent:SetHeight(math.max(1,#rows*rowHeight))
+    scroll:SetVerticalScroll(math.min(oldScroll,math.max(0,#rows*rowHeight-scroll:GetHeight())))
+    self.mapView={entries=self.entries,width=width,query=query,favorites=self.mapFavoritesOnly,previewIcon=previewIcon}
 end
 
 function WG:UpdateMapCooldowns()
@@ -435,15 +565,24 @@ function WG:UpdateMapCooldowns()
     for _,row in ipairs(self.mapRows or {}) do
         if row.action:IsShown() and row.action.entry then
             local e=row.action.entry
-            local remaining=self:Remaining(e)
-            local cooling=remaining and remaining>0
-            row.remaining:SetText(self:FormatRemaining(remaining))
-            row.image:SetDesaturated(cooling and true or false)
-            if cooling then row.text:SetTextColor(.65,.65,.65)
-            else row.text:SetTextColor(1,.85,.25) end
             local start,duration,rate=self:Cooldown(e)
-            if cooling then row.cd:SetCooldown(start,duration,rate or 1)
-            else row.cd:Clear() end
+            local remaining=self:RemainingFromCooldown(start,duration,rate)
+            local cooling=remaining~=nil and remaining>0
+            -- Don't compare secret values or reset Blizzard's countdown every tick.
+            if row.cooling~=cooling then
+                row.image:SetDesaturated(cooling)
+                if not cooling then row.cd:Clear() end
+                row.cooling=cooling
+            end
+            if cooling then
+                rate=rate or 1
+                if row.cooldownStart~=start or row.cooldownDuration~=duration or row.cooldownRate~=rate then
+                    row.cd:SetCooldown(start,duration,rate)
+                    row.cooldownStart,row.cooldownDuration,row.cooldownRate=start,duration,rate
+                end
+            else
+                row.cooldownStart,row.cooldownDuration,row.cooldownRate=nil,nil,nil
+            end
         end
     end
 end

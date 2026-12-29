@@ -1,3 +1,26 @@
+## 0.5.0
+
+- Harden temporary equipment transactions: verify the original item GUID, recover empty slots when bag space and the client allow it, isolate delayed callbacks, and preserve manual equipment changes.
+- Reduce map marker recovery checks to four per second; retain native pin redraw recovery.
+- Coalesce and partition character discovery by inventory, spells and toys; cache map metadata and localized row labels, and skip unchanged list redraws.
+- Read each cooldown once per tick and update native cooldown widgets only on changes.
+- Bind arrival observations to the cast GUID, deduplicate retries, expire abandoned observations, and skip equip-only actions.
+
+- Compact the sidebar header: native quest-log settings gear above the scrollbar, curved return arrow and preview precision between Favorites and Refresh; reclaim one row for destinations.
+
+- Refine the destination pin to a compact native-style portal over a smaller round gold or violet ring with a warm gray-brown gradient. The marker is static; remove the optional animation and its setting.
+
+- Fix destination markers obscured by native map layers: use a topmost Blizzard map pin with a high-contrast frame, native scaling and redraw handling.
+
+- Show the localized area on the first line and a known city/dungeon/location on the second; remove the separate cooldown text, retaining the native icon cooldown. Unknown specific locations are not invented.
+
+- Expand the sourced location catalog from 8 to 79 spells, covering both Midnight seasonal pools, earlier dungeons/raids and documented mage teleport landmarks. Keep unverified and variable arrivals unmarked.
+
+- Preview fixed teleport destinations on the world map, with an independent marker, back navigation and optional waypoint creation without replacing an existing one.
+- Prefer locally observed arrivals, then matched Blizzard dungeon entrances, then sourced approximate coordinates; otherwise open the zone only.
+- Variable, home and unclassified destinations are excluded from preview and learning. Arrival observations are character-local and exportable without character identifiers.
+- Add preview settings, translations and offline catalog/learning tests.
+
 ## 0.4.1
 
 - Restore localized city and outdoor destination names when multiple teleports share a zone. Keep dungeon-specific labels and cooldown countdowns.

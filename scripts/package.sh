@@ -34,6 +34,12 @@ load_package() {
     [[ -s "$SOURCE_DIR/Art/WaygateIconInactive.tga" && ! -L "$SOURCE_DIR/Art/WaygateIconInactive.tga" ]] ||
         fail "Missing inactive tab icon: Art/WaygateIconInactive.tga"
     FILES+=(Art/WaygateIcon.tga Art/WaygateIconInactive.tga)
+    local pin
+    for pin in WaygatePinApproximate.tga WaygatePinObserved.tga; do
+        [[ -s "$SOURCE_DIR/Art/$pin" && ! -L "$SOURCE_DIR/Art/$pin" ]] ||
+            fail "Missing destination marker: Art/$pin"
+        FILES+=("Art/$pin")
+    done
     # Runtime PNG textures are optional. Source artwork in Assets/ stays out of packages.
     local png
     for png in WaygateEmblem.png WaygateBackground.png WaygateBanner.png; do

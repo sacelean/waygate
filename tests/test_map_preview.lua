@@ -1,0 +1,225 @@
+local WG={db={},L={}}
+local function load(path) assert(loadfile(path))("Waygate",WG) end
+load("Data.lua")
+function WG:Key(e) return e.spell and "s:"..e.spell or e.toy and "t:"..e.toy or "i:"..e.item end
+function WG:MapInfo(id) return {mapID=id,name="Map "..id} end
+function UnitGUID() return "Player-test" end
+load("MapPreview.lua")
+local keys={}
+local coverage={approximate=0,zone=0,excluded=0}
+for _,e in ipairs(WG.entries) do
+    local key=WG:Key(e)
+    assert(not keys[key],"Duplicate catalog key "..key)
+    keys[key]=e
+    local d=WG:ResolveDestination(e)
+    if d then coverage[d.precision]=coverage[d.precision]+1
+    else coverage.excluded=coverage.excluded+1 end
+    if e.variable or e.continentMap or e.home then assert(not d,"Variable destination marked: "..key) end
+end
+for key,p in pairs(WG.arrivalCatalog) do
+    assert(keys[key] and WG:FixedDestination(keys[key]),"Invalid fallback key "..key)
+    assert(p.mapID==keys[key].zone,"Fallback map mismatch "..key)
+    assert(WG.ValidArrivalPosition(p.x,p.y),"Invalid fallback coordinates "..key)
+    assert(type(p.source)=="string" and p.source:match("^https://"),"Missing source "..key)
+end
+assert(coverage.approximate==79,"Unexpected documented coordinate coverage")
+for _,id in ipairs({1254400,1254572,1254559,1254563,1286801,1286804,1286807,1286809,1286812,1254555,1254551,1286828,1286831,393273,393256,159898}) do
+    assert(WG:ResolveDestination(keys["s:"..id]).precision=="approximate","Missing Midnight seasonal destination "..id)
+end
+assert(WG:ResolveDestination(keys["s:3561"]).precision=="approximate")
+assert(not WG.ValidArrivalPosition(0,0))
+assert(not WG.ValidArrivalPosition(-.1,.5))
+assert(not WG.ValidArrivalPosition(.1,1.1))
+assert(not WG.ValidArrivalPosition(0/0,.5))
+local stone=keys["s:445269"]
+assert(WG:ResolveDestination(stone).precision=="approximate")
+local function pos(x,y) return {GetXY=function() return x,y end} end
+C_EncounterJournal={GetDungeonEntrancesForMap=function() return {
+    {name="Stonevault",position=pos(.4,.1),journalInstanceID=1},
+    {name="Darkflame Cleft",position=pos(.5,.2),journalInstanceID=2},
+} end}
+C_Spell={GetSpellDescription=function() return "Teleport to the entrance to Stonevault." end}
+assert(WG:ResolveDestination(stone).source=="Blizzard")
+C_Spell.GetSpellDescription=function() return "Stonevault or Darkflame Cleft" end
+assert(WG:ResolveDestination(stone).source~="Blizzard")
+local store=WG:ArrivalStore(true)
+store["s:445269"]={mapID=2214,x=.45,y=.12}
+assert(WG:ResolveDestination(stone).precision=="observed")
+assert(WG:ArrivalExport():find("s:445269 2214",1,true))
+assert(not WG:ArrivalExport():find("Player-test",1,true))
+assert(not WG:ResolveDestination({spell=445269,zone=2214,variable=true}))
+assert(WG:ResolveDestination({spell=999,zone=2214}).precision=="zone")
+-- A matching cast without a transition must not save anything.
+local now=100
+function GetTime() return now end
+C_Map={GetBestMapForUnit=function() return 84 end,GetPlayerMapPosition=function() return pos(.4,.5) end,GetMapInfo=function(id) return {mapID=id} end}
+local mage=keys["s:3561"]
+C_Map.GetBestMapForUnit=function() return 85 end
+WG:BeginArrivalObservation(mage)
+WG:ArrivalEvent("UNIT_SPELLCAST_SUCCEEDED","player","cast",3561)
+assert(not store["s:3561"])
+C_Map.GetBestMapForUnit=function() return 84 end
+WG:ArrivalEvent("PLAYER_ENTERING_WORLD",false,false)
+assert(store["s:3561"] and store["s:3561"].mapID==84)
+WG:BeginArrivalObservation(mage)
+WG:ArrivalEvent("UNIT_SPELLCAST_FAILED","player","cast",3561)
+assert(not WG.pendingArrival)
+WG:BeginArrivalObservation({spell=3561,zone=84,variable=true})
+assert(not WG.pendingArrival)
+print(("Waygate catalog: %d documented locations, %d map only, %d excluded"):format(coverage.approximate,coverage.zone,coverage.excluded))
+print("Waygate preview tests passed")
+
+-- Regression for the two-line labels; load Core with minimal event mocks.
+function CreateFrame()
+    return {RegisterEvent=function() end,SetScript=function() end}
+end
+load("Core.lua")
+local names={[37]="Elwynn Forest",[84]="Stormwind City",[2214]="The Ringing Deeps",[999]="Other Zone"}
+function WG:MapInfo(id) return names[id] and {name=names[id],mapID=id} or nil end
+local function check(e,top,bottom)
+    local a,b=WG:DestinationLabels(e)
+    assert(a==top and b==bottom,("unexpected labels: %s / %s"):format(tostring(a),tostring(b)))
+end
+-- Names come from the game client, not hardcoded English UI strings.
+check({spell=3561,zone=84,zoneName="Stormwind City"},"Elwynn Forest","Stormwind City")
+C_Spell.GetSpellDescription=function() return "Teleport to the entrance to Stonevault." end
+check({spell=445269,zone=2214,zoneName="The Ringing Deeps",dungeon=true},"The Ringing Deeps","Stonevault")
+check({spell=1,zone=999,zoneName="Other Zone"},"Other Zone",nil)
+local saved=WG.Name
+WG.Name=function() return "Wormhole" end
+-- Variable destinations retain their source name, not a fictional place.
+-- Core uses the existing locale table (empty in the original mock).
+check({toy=1,variable=true,zoneName="Other Zone"},WG.L.VARIABLE,"Wormhole")
+WG.Name=saved
+print("Waygate two-line label tests passed")
+
+-- Native pin lifecycle, including map redraw, another zone and no coordinates.
+MapCanvasPinMixin={}
+function CreateFromMixins(...)
+    local t={}
+    for i=1,select("#",...) do
+        for k,v in pairs(select(i,...)) do t[k]=v end
+    end
+    return t
+end
+local acquired,removed=0,0
+local activePin
+local mapID=542
+local visible=true
+WorldMapFrame={
+    IsShown=function() return visible end,
+    GetMapID=function() return mapID end,
+    GetNumActivePinsByTemplate=function(_,template)
+        assert(template=="WaygateDestinationPinTemplate")
+        return activePin and 1 or 0
+    end,
+    AcquirePin=function(_,template,d)
+        assert(template=="WaygateDestinationPinTemplate")
+        assert(d.x==.3557 and d.y==.3349)
+        assert(not activePin,"duplicate Waygate pin")
+        acquired=acquired+1
+        activePin={
+            IsShown=function(self) return self.shown end,
+            Show=function(self) self.shown=true end,
+            rim={SetAlpha=function() error("Static marker must not change opacity during refresh") end},
+        }
+        return activePin
+    end,
+    RemoveAllPinsByTemplate=function(_,template)
+        assert(template=="WaygateDestinationPinTemplate")
+        removed=removed+1
+        activePin=nil
+    end,
+}
+WG.previewDestination={mapID=542,x=.3557,y=.3349,precision="approximate"}
+WG:UpdateDestinationPin()
+assert(acquired==1 and activePin and activePin.shown)
+WG:UpdateDestinationPin()
+assert(acquired==1,"do not recreate a live pin each frame")
+activePin=nil -- simulate Blizzard recycling all pins on redraw
+WG:UpdateDestinationPin()
+assert(acquired==2 and activePin)
+mapID=84
+WG:UpdateDestinationPin()
+assert(not activePin and not WG.previewPin)
+mapID=542
+WG:UpdateDestinationPin()
+assert(acquired==3 and activePin)
+WG.previewDestination={mapID=542,precision="zone"}
+WG:UpdateDestinationPin()
+assert(not activePin and acquired==3)
+WG:ClearDestinationPreview()
+assert(not WG.previewDestination and not WG.previewPin)
+print("Waygate native map pin lifecycle tests passed")
+
+-- The portal protrudes beyond its circular precision medallion.
+local mock={}
+local function texture()
+    return {
+        SetSize=function(self,w,h) self.width=w; self.height=h end,
+        SetPoint=function() end,
+        SetTexture=function(self,path) self.path=path end,
+        SetAlpha=function(self,alpha) self.alpha=alpha end,
+    }
+end
+function mock:UseFrameLevelType(kind) assert(kind=="PIN_FRAME_LEVEL_TOPMOST") end
+function mock:SetIgnoreGlobalPinScale() end
+function mock:SetScalingLimits() end
+function mock:SetSize(w,h) self.width=w; self.height=h end
+function mock:CreateTexture() return texture() end
+function mock:SetAlpha() end
+function mock:SetPosition() end
+WaygateDestinationPinMixin.OnLoad(mock)
+assert(mock.width==22 and mock.height==22)
+assert(mock.rim.width==19 and mock.icon.width==26)
+WaygateDestinationPinMixin.OnAcquired(mock,{x=.35,y=.33,precision="approximate"})
+assert(mock.rim.path:find("WaygatePinApproximate.tga",1,true))
+WaygateDestinationPinMixin.OnAcquired(mock,{x=.35,y=.33,precision="observed"})
+assert(mock.rim.path:find("WaygatePinObserved.tga",1,true))
+assert(mock.rim.alpha==1,"Precision medallion must remain fully opaque")
+for _,name in ipairs({"WaygatePinApproximate.tga","WaygatePinObserved.tga"}) do
+    local file=assert(io.open("Art/"..name,"rb"))
+    local bytes=file:read("*a"); file:close()
+    assert(#bytes==18+64*64*4 and bytes:byte(3)==2 and bytes:byte(17)==32)
+    assert(bytes:byte(22)==0,"marker texture corners must be transparent")
+end
+print("Waygate compact marker appearance tests passed")
+
+-- Arrival retries are scoped to one cast and one observation.
+-- Loading Core above resets db; simulate startup before testing learning again.
+WG.db={}
+local callbacks={}
+C_Timer={After=function(delay,fn) callbacks[#callbacks+1]={delay=delay,fn=fn} end}
+C_Map.GetBestMapForUnit=function() return 85 end
+WG:BeginArrivalObservation(mage)
+local observation=WG.pendingArrival
+WG:ArrivalEvent("UNIT_SPELLCAST_SENT","player","cast-1",3561)
+WG:ArrivalEvent("UNIT_SPELLCAST_SUCCEEDED","player","cast-2",3561)
+assert(not observation.success,"unrelated cast must not be accepted")
+WG:ArrivalEvent("UNIT_SPELLCAST_FAILED","player","cast-2",3561)
+assert(WG.pendingArrival==observation,"unrelated failure must not cancel")
+WG:ArrivalEvent("UNIT_SPELLCAST_SUCCEEDED","player","cast-1",3561)
+WG:ArrivalEvent("ZONE_CHANGED_NEW_AREA")
+WG:ArrivalEvent("PLAYER_ENTERING_WORLD",false,false)
+assert(#callbacks==5,"one expiry and one set of four retries")
+local old=callbacks[1].fn
+WG:BeginArrivalObservation(mage)
+local nextObservation=WG.pendingArrival
+old()
+assert(WG.pendingArrival==nextObservation,"old expiry must not clear a new observation")
+callbacks[#callbacks].fn()
+assert(not WG.pendingArrival,"abandoned observation expires")
+-- Preview polling runs at most once per 250 ms, not every frame.
+local update,checks
+WG.previewMap=nil
+local map={HookScript=function(_,event,fn) if event=="OnUpdate" then update=fn end end}
+WG:AttachPreviewMap(map)
+WG.previewDestination={}
+checks=0
+WG.UpdateDestinationPin=function() checks=checks+1 end
+for i=1,16 do update(map,1/16) end
+assert(checks==4,"marker recovery should be throttled")
+WG.previewDestination=nil
+update(map,1)
+assert(checks==4,"no marker recovery when no preview is active")
+print("Waygate arrival and preview scheduling tests passed")

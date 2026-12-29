@@ -38,7 +38,7 @@ Las piedras de hogar y los juguetes que comparten el destino del hogar se agrupa
 
 ## Panel integrado en el mapa
 
-Abre el mapa del mundo y pulsa la pestaña **Waygate**, junto a **Misiones, Eventos y Leyenda** en la barra lateral derecha. Al seleccionar cualquiera de las pestañas de Blizzard, su contenido aparece automáticamente y Waygate deja de mostrarse. El panel Waygate utiliza el marco, el fondo y la barra de scroll del registro de misiones. Solo los continentes utilizan las cabeceras desplegables nativas; los teletransportes muestran directamente el nombre de la zona de llegada. Los destinos variables o desconocidos conservan el nombre del objeto o hechizo. El selector mantiene el buscador y los favoritos, además de un botón opcional **Actualizar** para repetir la detección sin recargar la interfaz. Waygate solo se abre desde su pestaña del mapa. No dispone de ventana flotante ni comandos de chat.
+Abre el mapa del mundo y pulsa la pestaña **Waygate**, junto a **Misiones, Eventos y Leyenda** en la barra lateral derecha. Al seleccionar cualquiera de las pestañas de Blizzard, su contenido aparece automáticamente y Waygate deja de mostrarse. El panel Waygate utiliza el marco, el fondo y la barra de scroll del registro de misiones. Solo los continentes utilizan las cabeceras desplegables nativas; los teletransportes muestran la zona arriba y, si se conoce, la ciudad, mazmorra o lugar específico debajo. La reutilización se muestra únicamente sobre el icono. Los destinos variables o desconocidos conservan el nombre del objeto o hechizo. El selector mantiene el buscador y los favoritos, además de un botón opcional **Actualizar** para repetir la detección sin recargar la interfaz. Waygate solo se abre desde su pestaña del mapa. No dispone de ventana flotante ni comandos de chat.
 
 La integración utiliza las pestañas y el sistema de selección de paneles de Blizzard; no crea botones adicionales de navegación ni altera manualmente el tamaño del mapa. El cambio de pestaña se restringe fuera de combate para respetar las acciones protegidas de WoW.
 
@@ -115,3 +115,15 @@ La identidad visual de Waygate utiliza un portal arcano azul, remates dorados y 
 ## Desarrollo
 
 El código y el catálogo están preparados para evolucionar mediante contribuciones, revisiones y pruebas en el cliente de World of Warcraft.
+
+### Destination preview (0.5.0)
+
+Use the location icon or right-click a fixed destination in the Waygate map tab. The curved return arrow beside Favorites restores the previous map; the preview precision is shown on the same row. The native quest-log settings gear above the scrollbar controls the icon, right-click, learning, export, and optional Blizzard waypoint (off by default; existing waypoints are never replaced). Cooldowns do not prevent previews.
+
+Waygate uses character-local observed arrivals when available, then a uniquely matched Blizzard dungeon entrance, then documented entrance or teleport landmark coordinates (see `MapPreview.lua`). Entrance markers are approximate, not verified arrival points. If only a zone is known, the zone opens without a marker. Variable, home and unclassified destinations are excluded. Learning is conservative: a Waygate activation, matching successful spell, transition and valid destination position must all be observed. Some teleports will not produce the required events; their coordinates remain unknown. Export contains only teleport keys, map IDs and normalized coordinates. No external service is contacted in game.
+
+The offline catalog contains 79 individually sourced spell locations (72 dungeon/raid entries and 7 mage teleports). All are approximate; sources include Wowhead, Method, NextTier and Warcraft Wiki. The full catalog is not a measurement of arrival points. The validation test checks coverage, identifier/map consistency, coordinate bounds and exclusion of variable destinations.
+
+### Funcionalidades futuras (sin implementar)
+
+- Modo coleccionista opcional: mostrar teletransportes no desbloqueados y filtrar los pendientes, con progreso, requisitos de obtención y previsualización, respetando clase, facción y la diferencia entre objetos no obtenidos y no presentes en las bolsas. Mantener desactivado por defecto. Pendiente de diseño.
