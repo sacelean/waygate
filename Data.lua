@@ -6,7 +6,8 @@ TC.entries = {
     { item=22630, zone=42 },
     { item=22631, zone=42 },
     { item=22632, zone=42 },
-    { item=28585, variable=true },
+    { item=28585, variable=true }, -- Ruby Slippers: equipable hearth, kept separate
+    { item=142298, variable=true }, -- Astonishingly Scarlet Slippers (Wowhead 142298)
     { item=32757, zone=104 },
     { item=37863, zone=243 },
     { item=40585, zone=125 },
@@ -46,6 +47,8 @@ TC.entries = {
     { item=118907, zone=499 },
     { item=118908, zone=499 },
     { item=128353, variable=true },
+    { item=129276, variable=true, continentMap=619 }, -- Beginner's Guide to Dimensional Rifting
+    { item=37118, variable=true }, -- Scroll of Recall; can misfire
     { item=132523, variable=true },
     { item=139590, zone=25 },
     { item=139599, zone=627 },
@@ -65,15 +68,15 @@ TC.entries = {
     { spell=556, home=true, class="SHAMAN" },
     { spell=3561, zone=84, class="MAGE", faction="Alliance" },
     { spell=3562, zone=87, class="MAGE", faction="Alliance" },
-    { spell=3563, zone=90, class="MAGE", faction="Horde" },
-    { spell=3565, zone=89, class="MAGE", faction="Alliance" },
+    { spell=3563, zone=90, variable=true, class="MAGE", faction="Horde" },
+    { spell=3565, zone=89, variable=true, class="MAGE", faction="Alliance" },
     { spell=3566, zone=88, class="MAGE", faction="Horde" },
     { spell=3567, zone=85, class="MAGE", faction="Horde" },
     { spell=10059, zone=84, class="MAGE", faction="Alliance" },
     { spell=11416, zone=87, class="MAGE", faction="Alliance" },
     { spell=11417, zone=85, class="MAGE", faction="Horde" },
-    { spell=11418, zone=90, class="MAGE", faction="Horde" },
-    { spell=11419, zone=89, class="MAGE", faction="Alliance" },
+    { spell=11418, zone=90, variable=true, class="MAGE", faction="Horde" },
+    { spell=11419, zone=89, variable=true, class="MAGE", faction="Alliance" },
     { spell=11420, zone=88, class="MAGE", faction="Horde" },
     { spell=32266, zone=103, class="MAGE", faction="Alliance" },
     { spell=32267, zone=110, class="MAGE", faction="Horde" },
@@ -225,6 +228,9 @@ TC.entries = {
     { toy=110560, variable=true },
     { toy=112059, continentMap=572, variable=true },
     { toy=129929, variable=true },
+    { toy=136849, variable=true }, -- Nature's Beacon
+    { toy=140493, variable=true }, -- Adept's Guide to Dimensional Rifting
+    { toy=142542, home=true }, -- Tome of Town Portal
     { toy=140192, zone=627 },
     { toy=140324, zone=680 },
     { toy=141605, variable=true },

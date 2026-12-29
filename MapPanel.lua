@@ -283,7 +283,9 @@ function WG:InitializeMapPanel()
         elapsed=elapsed+dt
         if elapsed>=0.25 then elapsed=0; WG:UpdateMapCooldowns() end
     end)
-    hooksecurefunc(log,"ValidateTabs",function() WG:PositionMapTab() end)
+    if type(log.ValidateTabs)=="function" then
+        hooksecurefunc(log,"ValidateTabs",function() WG:PositionMapTab() end)
+    end
     map:HookScript("OnShow",function() WG:SyncMapPanel() end)
     log:HookScript("OnShow",function() WG:SyncMapPanel() end)
     tab:HookScript("OnShow",function() WG:UpdateMapTabVisual() end)
@@ -356,6 +358,15 @@ function WG:MakeMapRow(index)
             end
         end
     end)
+    -- Never leave a temporary equipment macro armed if combat starts.
+    -- The next out-of-combat PreClick prepares the correct action again.
+    action:HookScript("PostClick",function(button)
+        local entry=button.entry
+        if not InCombatLockdown() and entry and entry.item and WG:IsTeleportEquipment(entry.item) then
+            button:SetAttribute("type",nil)
+            button:SetAttribute("macrotext",nil)
+        end
+    end)
     action:HookScript("OnMouseUp",function(b,mouseButton)
         if mouseButton=="RightButton" and b:IsMouseOver() and WG:PreviewOption("previewRight") then
             WG:ShowDestination(b.entry)
@@ -378,6 +389,11 @@ function WG:MakeMapRow(index)
     local image = action:CreateTexture(nil, "ARTWORK")
     image:SetSize(22, 22)
     image:SetPoint("LEFT", 6, 0)
+    local readyBorder=action:CreateTexture(nil,"BACKGROUND")
+    readyBorder:SetPoint("TOPLEFT",image,"TOPLEFT",-2,2)
+    readyBorder:SetPoint("BOTTOMRIGHT",image,"BOTTOMRIGHT",2,-2)
+    readyBorder:SetColorTexture(.15,1,.25,1)
+    readyBorder:Hide()
     local text = label(action, "GameFontNormalSmall")
     text:SetPoint("TOPLEFT",action,"TOPLEFT",34,-3)
     text:SetPoint("TOPRIGHT",action,"TOPRIGHT",-3,-3)
@@ -394,6 +410,11 @@ function WG:MakeMapRow(index)
     cd:SetDrawEdge(false)
     if cd.SetHideCountdownNumbers then cd:SetHideCountdownNumbers(false) end
     cd:EnableMouse(false)
+    -- Explicit countdown for temporarily equipped items, independent of the
+    -- player's global cooldown-number option. Other rows keep native numbers.
+    local equipmentCountdown=label(cd,"GameFontHighlightSmall")
+    equipmentCountdown:SetPoint("CENTER")
+    equipmentCountdown:Hide()
     -- A native checkbox avoids the unsupported star glyph in WoW fonts.
     local favorite = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
     favorite:SetSize(23, 23)
@@ -429,7 +450,7 @@ function WG:MakeMapRow(index)
         GameTooltip:Show()
     end)
     action:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    local row = {heading=heading,headingText=headingText,action=action,image=image,text=text,cd=cd,place=place,favorite=favorite,preview=preview}
+    local row = {heading=heading,headingText=headingText,action=action,image=image,text=text,cd=cd,readyBorder=readyBorder,equipmentCountdown=equipmentCountdown,place=place,favorite=favorite,preview=preview}
     self.mapRows[index]=row
     return row
 end
@@ -514,7 +535,12 @@ function WG:RefreshMapPanel(force)
             if e.hearthstoneGroup then
                 target=self:ChooseHearthstoneVariant(e,false)
             end
-            if target then setTeleportAction(w.action,target) end
+            if target then
+                setTeleportAction(w.action,target)
+                if target.item and self:IsTeleportEquipment(target.item) then
+                    w.action:SetAttribute("type",nil)
+                end
+            end
             w.action.entry=e; w.favorite.entry=e
             w.image:SetTexture(e.displayIcon or self:Icon(e))
             w.cooling=nil
@@ -568,6 +594,23 @@ function WG:UpdateMapCooldowns()
             local start,duration,rate=self:Cooldown(e)
             local remaining=self:RemainingFromCooldown(start,duration,rate)
             local cooling=remaining~=nil and remaining>0
+            local state=self.EquipmentTravelState and self:EquipmentTravelState(e,remaining)
+            if row.equipmentState~=state then
+                if row.readyBorder then row.readyBorder:SetShown(state=="ready") end
+                if row.equipmentCountdown then
+                    local show=state=="cooling"
+                    if row.cd.SetHideCountdownNumbers then row.cd:SetHideCountdownNumbers(show) end
+                    row.equipmentCountdown:SetShown(show)
+                end
+                row.equipmentState=state
+            end
+            if state=="cooling" and row.equipmentCountdown then
+                local countdown=self:FormatRemaining(remaining)
+                if row.equipmentCountdownText~=countdown then
+                    row.equipmentCountdown:SetText(countdown)
+                    row.equipmentCountdownText=countdown
+                end
+            end
             -- Don't compare secret values or reset Blizzard's countdown every tick.
             if row.cooling~=cooling then
                 row.image:SetDesaturated(cooling)

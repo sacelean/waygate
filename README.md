@@ -44,12 +44,12 @@ La integración utiliza las pestañas y el sistema de selección de paneles de B
 
 ## Estado del desarrollo
 
-**Versión: 0.2.8 — sistema de detección dinámica (beta).**
+**Versión: 0.5.1 — detección y equipamiento temporal (beta).**
 
 - La detección es dinámica, pero la clasificación geográfica de todos los teletransportes aún no está completa. Los efectos de uso con nombres no reconocibles necesitarán un ID en la base de datos.
 - La compatibilidad con todas las variantes de cliente y las restricciones de combate deben probarse dentro del juego.
-- Las acciones de juguetes usan el tipo seguro `toy`. Los objetos equipables que estén en las bolsas pueden requerir equiparse antes de utilizarlos, según el comportamiento protegido de Blizzard. Waygate no equipa objetos automáticamente.
-- Los juguetes descubiertos por inspección de la colección pueden depender de los filtros activos en la caja de juguetes. Los IDs conocidos se comprueban directamente, sin depender de esos filtros.
+- Las acciones de juguetes usan el tipo seguro `toy`. Los objetos equipables que estén en las bolsas pueden requerir equiparse antes de utilizarlos, según el comportamiento protegido de Blizzard. Al pulsar un destino equipable que está en las bolsas, Waygate guarda la ranura original y equipa el objeto. Muestra su reutilización real sobre el icono y un borde verde cuando está listo para el segundo clic. Al terminar el lanzamiento, intenta restaurar automáticamente el equipo original; si el juego lo impide, conserva la operación pendiente para recuperarla. Los objetos que ya estaban equipados no se sustituyen ni requieren un clic adicional.
+- Los juguetes descubiertos por inspección de la colección pueden depender de los filtros activos en la caja de juguetes. Los IDs conocidos se comprueban directamente, sin depender de esos filtros; los juguetes descubiertos durante la sesión se conservan mientras sigan perteneciendo al personaje/cuenta. La detección incluye hechizos aprendidos dentro de desplegables del libro y efectos de uso con descripciones reconocibles.
 - Los destinos variables, como la piedra de hogar y los generadores de agujeros de gusano, se muestran en una sección especial o bajo el continente correspondiente, sin inventar una zona fija.
 
 ## Estructura
@@ -122,7 +122,7 @@ Use the location icon or right-click a fixed destination in the Waygate map tab.
 
 Waygate uses character-local observed arrivals when available, then a uniquely matched Blizzard dungeon entrance, then documented entrance or teleport landmark coordinates (see `MapPreview.lua`). Entrance markers are approximate, not verified arrival points. If only a zone is known, the zone opens without a marker. Variable, home and unclassified destinations are excluded. Learning is conservative: a Waygate activation, matching successful spell, transition and valid destination position must all be observed. Some teleports will not produce the required events; their coordinates remain unknown. Export contains only teleport keys, map IDs and normalized coordinates. No external service is contacted in game.
 
-The offline catalog contains 79 individually sourced spell locations (72 dungeon/raid entries and 7 mage teleports). All are approximate; sources include Wowhead, Method, NextTier and Warcraft Wiki. The full catalog is not a measurement of arrival points. The validation test checks coverage, identifier/map consistency, coordinate bounds and exclusion of variable destinations.
+The offline catalog contains 84 individually sourced spell locations (72 dungeon/raid entries and 12 mage teleports). All are approximate; sources include Wowhead, Method, NextTier and Warcraft Wiki. The full catalog is not a measurement of arrival points. The validation test checks coverage, identifier/map consistency, coordinate bounds and exclusion of variable destinations.
 
 ### Funcionalidades futuras (sin implementar)
 

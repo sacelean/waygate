@@ -54,6 +54,27 @@ local function knownSpell(spellID)
     return IsSpellKnown and IsSpellKnown(spellID) == true
 end
 
+local function spellName(id)
+    local info=C_Spell and C_Spell.GetSpellInfo and C_Spell.GetSpellInfo(id)
+    return info and info.name
+end
+
+-- Some learned teleports live inside a spellbook flyout rather than a
+-- standalone spellbook slot. Only include known, travel-like children.
+local function scanFlyout(id,found)
+    if not id or not GetFlyoutInfo or not GetFlyoutSlotInfo then return end
+    local _,_,count,isKnown=GetFlyoutInfo(id)
+    if not isKnown or type(count)~="number" then return end
+    for i=1,count do
+        local base,override,slotKnown,name=GetFlyoutSlotInfo(id,i)
+        local spell=(override and override>0 and override) or base
+        if slotKnown and spell and
+            (travelName(name or spellName(spell),true) or dungeonTeleportDescription(spell)) then
+            found[spell]=true
+        end
+    end
+end
+
 local function scanSpellbook(found)
     if not (C_SpellBook and C_SpellBook.GetNumSpellBookSkillLines and
             C_SpellBook.GetSpellBookSkillLineInfo and C_SpellBook.GetSpellBookItemInfo) then
@@ -67,7 +88,10 @@ local function scanSpellbook(found)
             local last=first+(line.numSpellBookItems or 0)-1
             for index=first,last do
                 local info=C_SpellBook.GetSpellBookItemInfo(index,bank)
-                if info and not info.isPassive and not info.isOffSpec and info.spellID then
+                if info and not info.isOffSpec and Enum.SpellBookItemType and
+                    info.itemType==Enum.SpellBookItemType.Flyout then
+                    scanFlyout(info.actionID,found)
+                elseif info and not info.isPassive and not info.isOffSpec and info.spellID then
                     if knownSpell(info.spellID) and
                         (travelName(info.name,true) or dungeonTeleportDescription(info.spellID)) then
                         found[info.spellID]=true
@@ -99,6 +123,24 @@ local function scanItems()
     return items
 end
 
+-- A use effect may have a generic name, while its spell description
+-- explicitly describes a self teleport. Avoid broad "teleport" matches
+-- (combat abilities, target teleports and cosmetic effects).
+local function itemTravelEffect(id)
+    if not C_Item or not C_Item.GetItemSpell then return false end
+    local name,spell=C_Item.GetItemSpell(id)
+    if travelName(name,false) or (spell and dungeonTeleportDescription(spell)) then return true end
+    local desc=spell and C_Spell and C_Spell.GetSpellDescription and C_Spell.GetSpellDescription(spell)
+    if type(desc)~="string" then return false end
+    local d=desc:lower()
+    for _,phrase in ipairs({"teleports you to your hearthstone","teleport you to your hearthstone",
+        "returns you to your hearthstone","teleports the caster to your hearthstone",
+        "teletransporta a la ubicación de tu piedra de hogar","te devuelve a la ubicación de tu piedra de hogar"}) do
+        if d:find(phrase,1,true) then return true end
+    end
+    return false
+end
+
 local function scanToys(registered)
     local toys={}
     for id in pairs(registered) do
@@ -112,7 +154,7 @@ local function scanToys(registered)
             if type(id)=="number" and PlayerHasToy and PlayerHasToy(id) then
                 local _,name
                 if C_ToyBox.GetToyInfo then _,name=C_ToyBox.GetToyInfo(id) end
-                if registered[id] or travelName(name,false) then toys[id]=true end
+                if registered[id] or travelName(name,false) or itemTravelEffect(id) then toys[id]=true end
             end
         end
     end
@@ -171,16 +213,25 @@ function WG:DiscoverTeleports(dirty)
         cache.travelItems={}
         for id in pairs(cache.ownedItems) do
             local meta=byItem[id]
-            if byToy[id] then meta=nil
-            elseif not meta and C_Item and C_Item.GetItemSpell then
-                local spellName=C_Item.GetItemSpell(id)
-                if travelName(spellName,false) then meta={} end
+            if byToy[id] or (PlayerHasToy and PlayerHasToy(id)) then meta=nil
+            elseif not meta and itemTravelEffect(id) then meta={}
+            elseif not meta and C_Item and C_Item.RequestLoadItemDataByID and not
+                (C_Item.IsItemDataCachedByID and C_Item.IsItemDataCachedByID(id)) then
+                self.requestedDiscoveryItems=self.requestedDiscoveryItems or {}
+                if not self.requestedDiscoveryItems[id] then
+                    self.requestedDiscoveryItems[id]=true
+                    C_Item.RequestLoadItemDataByID(id)
+                end
             end
             if meta then cache.travelItems[id]=meta end
         end
     end
     if dirty.all or dirty.toys or not cache.ownedToys then
+        local previouslyOwned=cache.ownedToys
         cache.ownedToys=scanToys(byToy)
+        for id in pairs(previouslyOwned or {}) do
+            if PlayerHasToy and PlayerHasToy(id) then cache.ownedToys[id]=true end
+        end
         cache.usableToys={}
         for id in pairs(cache.ownedToys) do
             if not C_ToyBox or not C_ToyBox.IsToyUsable or C_ToyBox.IsToyUsable(id)~=false then
