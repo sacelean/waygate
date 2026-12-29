@@ -42,4 +42,18 @@ W:UpdateMapCooldowns(); W:UpdateMapCooldowns()
 assert(calls==2 and sets==1 and clears==0)
 now=111; W:UpdateMapCooldowns(); W:UpdateMapCooldowns()
 assert(calls==4 and sets==1 and clears==1)
+-- Equipped items must use the real slot cooldown instead of an item-ID
+-- lookup, including while the equip delay is still running.
+local Q={}
+assert(loadfile("Core.lua"))("Waygate",Q)
+function Q:TeleportEquipmentSlot() return 11 end
+function GetInventoryItemCooldown(unit,slot)
+    assert(unit=="player" and slot==11)
+    return 111,30,1
+end
+C_Item={GetItemCooldown=function() error("equipped cooldown should use slot") end}
+assert(Q:Remaining({item=10})==30)
+now=141
+assert(Q:Remaining({item=10})==0)
+assert(Q:RemainingFromCooldown(nil,nil)==nil)
 print("Waygate optimization tests passed")
