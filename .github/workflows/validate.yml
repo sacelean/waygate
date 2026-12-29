@@ -19,6 +19,8 @@ jobs:
       - name: Validate Lua syntax
         run: |
           for file in *.lua tests/*.lua; do luac -p "$file"; done
+      - name: Validate all supported locale strings
+        run: lua tests/test_locales.lua
       - name: Validate destination preview and report coverage
         run: lua tests/test_map_preview.lua
       - name: Test character discovery

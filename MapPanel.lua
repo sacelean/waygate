@@ -269,7 +269,7 @@ function WG:InitializeMapPanel()
     end
     options:SetFrameLevel(border:GetFrameLevel()+1)
     options:SetScript("OnEnter",function(b)
-        GameTooltip:SetOwner(b,"ANCHOR_RIGHT"); GameTooltip:SetText(L.PREVIEW_OPTIONS); GameTooltip:Show()
+        GameTooltip:SetOwner(b,"ANCHOR_RIGHT"); GameTooltip:SetText(L.SETTINGS); GameTooltip:Show()
     end)
     options:SetScript("OnLeave",function() GameTooltip:Hide() end)
     local status=label(panel,"GameFontHighlightSmall")
@@ -520,9 +520,11 @@ local function currentExpansion()
 end
 
 local function expansionName(level)
-    local info=GetExpansionDisplayInfo and GetExpansionDisplayInfo(level)
-    return (info and info.name) or _G["EXPANSION_NAME"..level]
-        or (level==11 and "Midnight") or (level==10 and "The War Within")
+    -- Blizzard exposes translated expansion names as global strings.
+    -- GetExpansionDisplayInfo returns art assets, not a localized name.
+    local name=_G["EXPANSION_NAME"..level]
+    if type(name)=="string" and name~="" then return name end
+    return L.CURRENT_EXPANSION
 end
 
 local function isExpansionDestination(wg,entry,maps,cache)

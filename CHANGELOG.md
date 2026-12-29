@@ -1,5 +1,6 @@
 ## 0.6.0
 
+- Refine localized map-preview and equipment labels; use Blizzard's localized expansion names with a translated fallback, and validate all supported locale keys automatically.
 - Redesign the map sidebar with two columns per continent, full-width collapsible section headers and UTF-8-safe ellipses for long labels; retain complete names in tooltips.
 - Increase icon size and spacing and vertically center single- and two-line destination labels.
 - Move favorite and destination-preview actions to the native right-click context menu; retain the favorites-only filter and secure left-click teleport activation.

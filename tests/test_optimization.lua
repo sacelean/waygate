@@ -206,7 +206,7 @@ function InCombatLockdown() return false end
 local faction="Horde"
 function UnitFactionGroup() return faction end
 function GetClientDisplayExpansionLevel() return 11 end
-function GetExpansionDisplayInfo() return {name="Midnight"} end
+EXPANSION_NAME11="Midnight"
 local function destination(i,key,name,zone)
     local v=entry(i,name,name,"")
     v.continentKey=tostring(key); v.zone=zone or i
@@ -316,3 +316,12 @@ assert(not edit.children[1].children[1].enabled and not edit.children[9].childre
 root.children[6].click()
 assert(W:MapSortMode()=="smart" and W.db.mapSectionOrder==nil)
 print("Waygate selectable section order tests passed")
+
+-- Expansion headers use the client's translated name and a localized fallback.
+EXPANSION_NAME11="Localized expansion"
+W:RefreshMapPanel(true)
+assert(sections():find("Localized expansion",1,true))
+EXPANSION_NAME11=nil
+W.L.CURRENT_EXPANSION="Current expansion (localized)"
+W:RefreshMapPanel(true)
+assert(sections():find("Current expansion (localized)",1,true))
