@@ -183,9 +183,16 @@ function WG:InitializeMapPanel()
             toggle("previewWaypoint",L.PREVIEW_WAYPOINT,false)
             root:CreateButton(L.PREVIEW_EXPORT,function() WG:ShowArrivalExport() end)
     end)
-    -- Match the quest log: place the gear above the panel's upper edge,
-    -- centered over the scrollbar gutter without shortening the track.
-    options:SetPoint("BOTTOM",panel,"TOPRIGHT",15,5)
+    -- Match the actual quest-log gear position, not an estimated center.
+    -- The native control stays anchored even when its quest page is hidden.
+    local questScroll=log.QuestsFrame and log.QuestsFrame.ScrollFrame
+    local questSettings=questScroll and questScroll.SettingsDropdown
+    if questSettings then
+        options:SetPoint("CENTER",questSettings,"CENTER",0,0)
+    else
+        -- Retail QuestMapFrame.xml uses this exact TOPRIGHT offset.
+        options:SetPoint("TOPRIGHT",panel,"TOPRIGHT",19,25)
+    end
     options:SetFrameLevel(border:GetFrameLevel()+1)
     options:SetScript("OnEnter",function(b)
         GameTooltip:SetOwner(b,"ANCHOR_RIGHT"); GameTooltip:SetText(L.PREVIEW_OPTIONS); GameTooltip:Show()
