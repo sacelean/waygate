@@ -89,7 +89,15 @@ local function widget()
             end
         end
         if k=="SetText" then return function(self,v) self.value=v end end
-        if k=="SetPoint" then return function(self,_,_,_,x,y) self.x,self.y=x,y end end
+        if k=="SetPoint" then
+            return function(self,point,_,_,x,y)
+                self.x,self.y=x,y
+                self.points=self.points or {}
+                self.points[point]={x=x,y=y}
+            end
+        end
+        if k=="ClearAllPoints" then return function(self) self.points={} end end
+        if k=="SetShown" then return function(self,v) self.shown=v end end
         if k=="SetWidth" then return function(self,v) self.width=v end end
         if k=="SetHeight" then return function(self,v) self.height=v end end
         if k=="Show" then return function(self) self.shown=true end end
@@ -134,8 +142,13 @@ assert(r[3].action.x==126 and r[3].action.y==-29)
 assert(r[2].action.width==118 and r[4].action.x==4 and r[4].action.y==-65)
 assert(r[5].heading.y==-101 and r[6].action.x==4 and r[7].action.x==126)
 assert(W.mapContent.height==166 and W.mapScroll.offset==91)
-assert(r[2].text.value=="ÁÁÁÁÁÁÁÁÁ..." and r[2].action.fullZone==a.displayZone)
-assert(r[2].place.value=="非常非常非常非常非..." and r[2].action.fullPlace==a.displayPlace)
+assert(r[2].text.value=="ÁÁÁÁÁÁÁ..." and r[2].action.fullZone==a.displayZone)
+assert(r[2].place.value=="非常非常非常非..." and r[2].action.fullPlace==a.displayPlace)
+-- 24px icon at x=6 leaves an 8px gap before the two centered lines.
+assert(r[2].text.points.LEFT.x==38 and r[2].text.points.RIGHT.x==-4)
+assert(r[2].text.points.LEFT.y==6 and r[2].place.points.LEFT.y==-6)
+assert(r[2].place.shown)
+assert(r[4].text.points.LEFT.y==0 and not r[4].place.shown)
 assert(r[3].text.value=="B" and r[3].action.fullZone==nil)
 W.db.collapsed["c:A"]=true; W:RefreshMapPanel(true)
 assert(r[2].heading.shown and r[2].heading.y==-29 and r[3].action.y==-58)

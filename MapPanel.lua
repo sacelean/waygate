@@ -23,6 +23,23 @@ local function contains(source, query)
     return tostring(source or ""):lower():find(query, 1, true) ~= nil
 end
 
+-- Shared geometry for icon placement, label alignment and truncation.
+local ICON_INSET,ICON_SIZE,ICON_TEXT_GAP,TEXT_RIGHT=6,24,8,4
+local TEXT_LEFT=ICON_INSET+ICON_SIZE+ICON_TEXT_GAP
+local LINE_OFFSET=6
+
+local function positionLabels(row,hasPlace)
+    local text,place,action=row.text,row.place,row.action
+    local offset=hasPlace and LINE_OFFSET or 0
+    text:ClearAllPoints()
+    text:SetPoint("LEFT",action,"LEFT",TEXT_LEFT,offset)
+    text:SetPoint("RIGHT",action,"RIGHT",-TEXT_RIGHT,offset)
+    place:ClearAllPoints()
+    place:SetPoint("LEFT",action,"LEFT",TEXT_LEFT,-LINE_OFFSET)
+    place:SetPoint("RIGHT",action,"RIGHT",-TEXT_RIGHT,-LINE_OFFSET)
+    place:SetShown(hasPlace)
+end
+
 -- Fit one line using real font metrics without splitting UTF-8 characters.
 local function fitLabel(fontString, value, maxWidth)
     value=value or ""
@@ -407,19 +424,15 @@ function WG:MakeMapRow(index)
         end
     end)
     local image = action:CreateTexture(nil, "ARTWORK")
-    image:SetSize(22, 22)
-    image:SetPoint("LEFT", 6, 0)
+    image:SetSize(ICON_SIZE,ICON_SIZE)
+    image:SetPoint("LEFT",action,"LEFT",ICON_INSET,0)
     local readyBorder=action:CreateTexture(nil,"BACKGROUND")
     readyBorder:SetPoint("TOPLEFT",image,"TOPLEFT",-2,2)
     readyBorder:SetPoint("BOTTOMRIGHT",image,"BOTTOMRIGHT",2,-2)
     readyBorder:SetColorTexture(.15,1,.25,1)
     readyBorder:Hide()
     local text = label(action, "GameFontNormalSmall")
-    text:SetPoint("TOPLEFT",action,"TOPLEFT",29,-3)
-    text:SetPoint("TOPRIGHT",action,"TOPRIGHT",-3,-3)
     local place=label(action,"GameFontHighlightSmall")
-    place:SetPoint("TOPLEFT",text,"BOTTOMLEFT",0,-2)
-    place:SetPoint("TOPRIGHT",text,"BOTTOMRIGHT",0,-2)
     place:SetTextColor(.85,.85,.85)
     place:SetJustifyH("LEFT")
     place:SetWordWrap(false)
@@ -435,20 +448,6 @@ function WG:MakeMapRow(index)
     local equipmentCountdown=label(cd,"GameFontHighlightSmall")
     equipmentCountdown:SetPoint("CENTER")
     equipmentCountdown:Hide()
-    -- A native checkbox avoids the unsupported star glyph in WoW fonts.
-    local favorite = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
-    favorite:SetSize(23, 23)
-    favorite:SetScript("OnClick", function(b)
-        if InCombatLockdown() or not b.entry then return end
-        WG.db.favorites[b.entry.key] = b:GetChecked() and true or nil
-        WG:RefreshMapPanel(true)
-    end)
-    favorite:SetScript("OnEnter", function(b)
-        GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
-        GameTooltip:SetText(L.FAVORITE_TIP)
-        GameTooltip:Show()
-    end)
-    favorite:SetScript("OnLeave", function() GameTooltip:Hide() end)
     action:SetScript("OnEnter", function(b)
         if not WG.db.showTooltips or not b.entry then return end
         GameTooltip:SetOwner(b, "ANCHOR_LEFT")
@@ -474,7 +473,7 @@ function WG:MakeMapRow(index)
         GameTooltip:Show()
     end)
     action:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    local row = {heading=heading,headingText=headingText,action=action,image=image,text=text,cd=cd,readyBorder=readyBorder,equipmentCountdown=equipmentCountdown,place=place,favorite=favorite,preview=preview}
+    local row = {heading=heading,headingText=headingText,action=action,image=image,text=text,cd=cd,readyBorder=readyBorder,equipmentCountdown=equipmentCountdown,place=place}
     self.mapRows[index]=row
     return row
 end
@@ -562,12 +561,15 @@ function WG:RefreshMapPanel(force)
                     w.action:SetAttribute("type",nil)
                 end
             end
-            w.action.entry=e; w.favorite.entry=e
+            w.action.entry=e
             w.image:SetTexture(e.displayIcon or self:Icon(e))
             w.cooling=nil
             w.cooldownStart,w.cooldownDuration,w.cooldownRate=nil,nil,nil
-            w.action.fullZone=fitLabel(w.text,e.displayZone or e.zoneName,cellWidth-32)
-            w.action.fullPlace=fitLabel(w.place,e.displayPlace,cellWidth-32)
+            local hasPlace=e.displayPlace~=nil and e.displayPlace~=""
+            positionLabels(w,hasPlace)
+            local labelWidth=math.max(1,cellWidth-TEXT_LEFT-TEXT_RIGHT)
+            w.action.fullZone=fitLabel(w.text,e.displayZone or e.zoneName,labelWidth)
+            w.action.fullPlace=fitLabel(w.place,e.displayPlace,labelWidth)
             w.text:SetTextColor(1,.85,.25)
             w.place:SetTextColor(.85,.85,.85)
             w.action:Show()
