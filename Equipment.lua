@@ -65,7 +65,7 @@ function WG:EquipmentTravelState(entry,remaining)
     if not p or not entry or entry.item~=p.item then return end
     if p.restore then return "restoring" end
     if self.equipmentEquipInFlight==p or not matches(p) then return "equipping" end
-    if p.attempted and p.castGUID then return "casting" end
+    if p.attempted and (p.castGUID or p.awaitingCast) then return "casting" end
     if remaining==nil then return "waiting" end
     if remaining>0 then return "cooling" end
     if InCombatLockdown() then return "waiting" end
@@ -173,6 +173,12 @@ function WG:PrepareEquipmentClick(button,entry)
             p.teleportGUID=p.teleportGUID or guid(p.slot)
             p.attempted=true
             p.castGUID=nil
+            p.awaitingCast=true
+            -- A rejected secure action can produce no cast event. Permit a
+            -- deliberate retry after a short grace period instead of getting stuck.
+            C_Timer.After(2,function()
+                if pending(self)==p then p.awaitingCast=nil end
+            end)
             return
         else
             if self.equipmentEquipInFlight==p then button:SetAttribute("type",nil); return end
@@ -195,8 +201,9 @@ function WG:PrepareEquipmentClick(button,entry)
         say(L.LOAD_WAIT)
         return
     end
-    local _,spell=C_Item.GetItemSpell(entry.item)
-    if not spell then return end
+    local _,spell
+    if C_Item.GetItemSpell then _,spell=C_Item.GetItemSpell(entry.item) end
+    if not spell then button:SetAttribute("type",nil); say(L.LOAD_WAIT); return end
     local who=character()
     if not who or not self.db then button:SetAttribute("type",nil); return end
     self.db.equipmentTransactions=self.db.equipmentTransactions or {}
