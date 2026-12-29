@@ -84,6 +84,11 @@ WG.arrivalCatalog = {
     ["s:131231"]={mapID=18,x=0.8230,y=0.3340,source="https://www.wowhead.com/guide/dungeon-entrances-wow-eastern-kingdoms"}, -- Scarlet Halls (shared exterior)
     ["s:131232"]={mapID=22,x=0.6900,y=0.7300,source="https://www.wowhead.com/guide/dungeon-and-raid-entrances-8974"}, -- Scholomance
     -- Mage travel spells (documented landmarks, not measured arrivals)
+    ["s:32272"]={mapID=110,x=0.5827,y=0.1925,source="https://warcraft.wiki.gg/wiki/Teleport%3A_Silvermoon"}, -- old Silvermoon
+    ["s:33690"]={mapID=111,x=0.5301,y=0.4921,source="https://warcraft.wiki.gg/wiki/Teleport%3A_Shattrath"},
+    ["s:35715"]={mapID=111,x=0.5301,y=0.4921,source="https://warcraft.wiki.gg/wiki/Teleport%3A_Shattrath"},
+    ["s:281403"]={mapID=1161,x=0.7091,y=0.1639,source="https://warcraft.wiki.gg/wiki/Teleport%3A_Boralus"},
+    ["s:344587"]={mapID=1670,x=0.2037,y=0.5032,source="https://warcraft.wiki.gg/wiki/Teleport%3A_Oribos"},
     ["s:3561"]={mapID=84,x=0.4635,y=0.9024,source="https://warcraft.wiki.gg/wiki/Teleport%3A_Stormwind"}, -- Stormwind
     ["s:3562"]={mapID=87,x=0.2552,y=0.0843,source="https://warcraft.wiki.gg/wiki/Teleport%3A_Ironforge"}, -- Ironforge
     ["s:3566"]={mapID=88,x=0.2222,y=0.1687,source="https://warcraft.wiki.gg/wiki/Teleport%3A_Thunder_Bluff"}, -- Thunder Bluff
@@ -368,7 +373,7 @@ local function currentPosition(mapID)
             if x then return x,y end
             return
         end
-        local info=C_Map.GetMapInfo(id)
+        local info=C_Map.GetMapInfo and C_Map.GetMapInfo(id)
         if not info or not validMap(info.parentMapID) or info.parentMapID==id then return end
         id=info.parentMapID
     end
@@ -400,6 +405,7 @@ function WG:TryArrivalObservation(p)
     if self.pendingArrival~=p then return end
     if GetTime()>=p.expires then self:ClearArrivalObservation(); return end
     if not p.success or not p.transition or math.abs(p.success-p.transition)>5 then return end
+    if GetTime()-math.max(p.success,p.transition)>2 then return end
     local x,y=currentPosition(p.mapID)
     if not x then return end
     local speed=GetUnitSpeed and GetUnitSpeed("player")
