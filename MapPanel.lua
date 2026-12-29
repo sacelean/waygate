@@ -593,12 +593,21 @@ function WG:UpdateMapCooldowns()
             local remaining=self:RemainingFromCooldown(start,duration,rate)
             local cooling=remaining~=nil and remaining>0
             local state=self.EquipmentTravelState and self:EquipmentTravelState(e,remaining)
-            if row.readyBorder then row.readyBorder:SetShown(state=="ready") end
-            if row.equipmentCountdown then
-                local show=state=="cooling"
-                if row.cd.SetHideCountdownNumbers then row.cd:SetHideCountdownNumbers(show) end
-                row.equipmentCountdown:SetShown(show)
-                if show then row.equipmentCountdown:SetText(self:FormatRemaining(remaining)) end
+            if row.equipmentState~=state then
+                if row.readyBorder then row.readyBorder:SetShown(state=="ready") end
+                if row.equipmentCountdown then
+                    local show=state=="cooling"
+                    if row.cd.SetHideCountdownNumbers then row.cd:SetHideCountdownNumbers(show) end
+                    row.equipmentCountdown:SetShown(show)
+                end
+                row.equipmentState=state
+            end
+            if state=="cooling" and row.equipmentCountdown then
+                local countdown=self:FormatRemaining(remaining)
+                if row.equipmentCountdownText~=countdown then
+                    row.equipmentCountdown:SetText(countdown)
+                    row.equipmentCountdownText=countdown
+                end
             end
             -- Don't compare secret values or reset Blizzard's countdown every tick.
             if row.cooling~=cooling then
