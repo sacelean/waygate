@@ -5,7 +5,8 @@ local cursor
 local events,timers={},{}
 function CreateFrame() return {RegisterEvent=function() end,SetScript=function(_,_,fn) events.handler=fn end} end
 function UnitGUID() return "player-test" end
-function InCombatLockdown() return false end
+local combat=false
+function InCombatLockdown() return combat end
 function GetInventoryItemID(_,slot) if slot==11 then return equippedID end end
 function GetInventoryItemLink(_,slot) if slot==11 then return equippedLink end end
 function CursorHasItem() return cursor~=nil end
@@ -93,11 +94,31 @@ assert(WG:EquipmentTravelState(entry,0)=="ready")
 button:SetAttribute("type","item")
 WG:PrepareEquipmentClick(button,entry)
 assert(button.attributes.type=="item" and p.attempted,"second click casts")
+assert(WG:EquipmentTravelState(entry,0)=="casting","immediate duplicate click blocked")
+WG:PrepareEquipmentClick(button,entry)
+assert(not button.attributes.type)
+flush()
+assert(WG:EquipmentTravelState(entry,0)=="ready","rejected click can be retried")
+button:SetAttribute("type","item")
+WG:PrepareEquipmentClick(button,entry)
+assert(button.attributes.type=="item")
 events.handler(nil,"UNIT_SPELLCAST_START","player","cast-b",99)
 assert(WG:EquipmentTravelState(entry,0)=="casting")
 events.handler(nil,"UNIT_SPELLCAST_SUCCEEDED","player","cast-b",99)
 assert(WG:EquipmentTravelState(entry,0)=="restoring")
-flush(); flush()
+combat=true; flush()
+assert(pending()==p and equippedID==10,"restore deferred in combat")
+combat=false
+events.handler(nil,"PLAYER_REGEN_ENABLED")
+flush()
 assert(not pending() and not equippedID and bagGUID=="travel","successful cast restores original empty slot")
+-- Abandoned temporary equipment must also be restored after logging in.
+p={slot=11,item=10,teleportGUID="travel"}
+equippedID,equippedGUID,equippedLink=10,"travel","item:10"
+bagID,bagGUID,bagLink=nil,nil,nil
+transaction(p)
+events.handler(nil,"PLAYER_ENTERING_WORLD",true,false)
+flush()
+assert(not pending() and not equippedID,"recover abandoned equipment on login")
 assert(not WG:EquipmentTravelState(entry,0),"green indicator clears")
 print("Waygate equipment tests passed")
