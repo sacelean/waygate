@@ -186,6 +186,8 @@ end
 print("Waygate compact marker appearance tests passed")
 
 -- Arrival retries are scoped to one cast and one observation.
+-- Loading Core above resets db; simulate startup before testing learning again.
+WG.db={}
 local callbacks={}
 C_Timer={After=function(delay,fn) callbacks[#callbacks+1]={delay=delay,fn=fn} end}
 C_Map.GetBestMapForUnit=function() return 85 end
