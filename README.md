@@ -6,7 +6,7 @@ Waygate es un addon para **World of Warcraft Retail** que reúne accesos a telet
 
 - Navegación geográfica: continente → zona.
 - Búsqueda por nombre de destino o teletransporte.
-- Continentes plegables con las cabeceras nativas de Misiones; cada fila de teletransporte identificada por la zona de destino, sin filas adicionales de zonas.
+- Continentes plegables con las cabeceras nativas de Misiones y dos columnas de teletransportes por continente; los nombres largos se abrevian con puntos suspensivos.
 - Favoritos, filtro para mostrar únicamente los favoritos y botón de revisión manual como alternativa al refresco automático.
 - Una única entrada «Piedra de hogar» que agrupa las animaciones desbloqueadas y elige una variante al usarla, sin repetir la anterior si hay varias disponibles.
 - Descubrimiento automático de habilidades aprendidas, objetos en bolsas, objetos equipados y juguetes desbloqueados.
@@ -38,7 +38,7 @@ Las piedras de hogar y los juguetes que comparten el destino del hogar se agrupa
 
 ## Panel integrado en el mapa
 
-Abre el mapa del mundo y pulsa la pestaña **Waygate**, junto a **Misiones, Eventos y Leyenda** en la barra lateral derecha. Al seleccionar cualquiera de las pestañas de Blizzard, su contenido aparece automáticamente y Waygate deja de mostrarse. El panel Waygate utiliza el marco, el fondo y la barra de scroll del registro de misiones. Solo los continentes utilizan las cabeceras desplegables nativas; los teletransportes muestran la zona arriba y, si se conoce, la ciudad, mazmorra o lugar específico debajo. La reutilización se muestra únicamente sobre el icono. Los destinos variables o desconocidos conservan el nombre del objeto o hechizo. El selector mantiene el buscador y los favoritos, además de un botón opcional **Actualizar** para repetir la detección sin recargar la interfaz. Waygate solo se abre desde su pestaña del mapa. No dispone de ventana flotante ni comandos de chat.
+Abre el mapa del mundo y pulsa la pestaña **Waygate**, junto a **Misiones, Eventos y Leyenda** en la barra lateral derecha. Al seleccionar cualquiera de las pestañas de Blizzard, su contenido aparece automáticamente y Waygate deja de mostrarse. El panel Waygate utiliza el marco, el fondo y la barra de scroll del registro de misiones. Solo los continentes utilizan las cabeceras desplegables nativas, que ocupan todo el ancho. Los teletransportes se distribuyen en dos columnas y muestran la zona arriba y, si se conoce, la ciudad, mazmorra o lugar específico debajo; los nombres completos abreviados se conservan en el tooltip. El clic izquierdo utiliza el teletransporte y el clic derecho abre un menú para marcar o quitar favoritos y mostrar el destino en el mapa. La reutilización se muestra únicamente sobre el icono. Los destinos variables o desconocidos conservan el nombre del objeto o hechizo. El selector mantiene el buscador y los favoritos, además de un botón opcional **Actualizar** para repetir la detección sin recargar la interfaz. Waygate solo se abre desde su pestaña del mapa. No dispone de ventana flotante ni comandos de chat.
 
 La integración utiliza las pestañas y el sistema de selección de paneles de Blizzard; no crea botones adicionales de navegación ni altera manualmente el tamaño del mapa. El cambio de pestaña se restringe fuera de combate para respetar las acciones protegidas de WoW.
 
@@ -118,7 +118,7 @@ El código y el catálogo están preparados para evolucionar mediante contribuci
 
 ### Destination preview (0.5.0)
 
-Use the location icon or right-click a fixed destination in the Waygate map tab. The curved return arrow beside Favorites restores the previous map; the preview precision is shown on the same row. The native quest-log settings gear above the scrollbar controls the icon, right-click, learning, export, and optional Blizzard waypoint (off by default; existing waypoints are never replaced). Cooldowns do not prevent previews.
+Right-click a teleport in the Waygate map tab and select Show destination on map. The option is disabled for variable or unknown destinations. The curved return arrow beside Favorites restores the previous map; the preview precision is shown on the same row. The native quest-log settings gear above the scrollbar controls learning, export, and optional Blizzard waypoint (off by default; existing waypoints are never replaced). Cooldowns do not prevent previews.
 
 Waygate uses character-local observed arrivals when available, then a uniquely matched Blizzard dungeon entrance, then documented entrance or teleport landmark coordinates (see `MapPreview.lua`). Entrance markers are approximate, not verified arrival points. If only a zone is known, the zone opens without a marker. Variable, home and unclassified destinations are excluded. Learning is conservative: a Waygate activation, matching successful spell, transition and valid destination position must all be observed. Some teleports will not produce the required events; their coordinates remain unknown. Export contains only teleport keys, map IDs and normalized coordinates. No external service is contacted in game.
 
