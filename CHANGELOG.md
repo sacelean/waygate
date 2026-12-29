@@ -1,3 +1,8 @@
+## Unreleased
+
+- Display two compact columns per continent, with full-width collapsible headers and UTF-8-safe ellipses for long destination labels.
+- Move favorite and destination-preview actions to the native right-click context menu; keep the left click for teleport activation and retain the Favorites filter.
+
 ## 0.5.0
 
 - Harden temporary equipment transactions: verify the original item GUID, recover empty slots when bag space and the client allow it, isolate delayed callbacks, and preserve manual equipment changes.

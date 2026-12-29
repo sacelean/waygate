@@ -43,3 +43,94 @@ assert(calls==2 and sets==1 and clears==0)
 now=111; W:UpdateMapCooldowns(); W:UpdateMapCooldowns()
 assert(calls==4 and sets==1 and clears==1)
 print("Waygate optimization tests passed")
+
+-- Compact map grid and native context-menu regression checks.
+local function widget()
+    local w={}
+    return setmetatable(w,{__index=function(_,k)
+        if k=="GetUnboundedStringWidth" then
+            return function(self)
+                local _,n=self.value:gsub("[^\128-\191]","")
+                return n*7
+            end
+        end
+        if k=="SetText" then return function(self,v) self.value=v end end
+        if k=="SetPoint" then return function(self,_,_,_,x,y) self.x,self.y=x,y end end
+        if k=="SetWidth" then return function(self,v) self.width=v end end
+        if k=="SetHeight" then return function(self,v) self.height=v end end
+        if k=="Show" then return function(self) self.shown=true end end
+        if k=="Hide" then return function(self) self.shown=false end end
+        if k=="SetScript" then return function(self,_,fn) self.click=fn end end
+        if k:match("^Set") or k=="ClearAllPoints" or k=="UpdateCollapsedState" then return function() end end
+    end})
+end
+W.L.FAVORITE_ADD="Add"; W.L.FAVORITE_REMOVE="Remove"; W.L.PREVIEW_SHOW="Map"
+W.mapPanel={IsShown=function() return true end}
+W.mapRows={}
+W.mapScroll={GetWidth=function() return 260 end,GetHeight=function() return 75 end,
+    GetVerticalScroll=function() return 200 end,SetVerticalScroll=function(self,v) self.offset=v end}
+W.mapContent=widget()
+W.mapSearch={GetText=function() return "" end}
+W.db={favorites={},collapsed={}}
+function W:UpdateMapCooldowns() end
+function W:IsAvailable() return true end
+function W:Icon() return 1 end
+function W:MakeMapRow(index)
+    local row={heading=widget(),headingText=widget(),action=widget(),image=widget(),text=widget(),place=widget()}
+    row.heading.CollapseButton=widget()
+    self.mapRows[index]=row
+    return row
+end
+local function entry(i,continent,zone,place)
+    return {spell=i,key="s:"..i,continentKey=continent,continent=continent,zoneName=zone,
+        displayName=zone,displayZone=zone,displayPlace=place,zone=i}
+end
+local a=entry(1,"A","A","非常非常非常非常非常非常非常长")
+a.displayZone="ÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁ"
+local b=entry(2,"A","B","City")
+local c=entry(3,"A","C","")
+local d=entry(4,"B","D","")
+local e=entry(5,"B","E","")
+W.entries={a,b,c,d,e}
+W:RefreshMapPanel(true)
+local r=W.mapRows
+assert(r[1].heading.width==248 and r[1].heading.y==0)
+assert(r[2].action.x==4 and r[2].action.y==-29)
+assert(r[3].action.x==126 and r[3].action.y==-29)
+assert(r[2].action.width==118 and r[4].action.x==4 and r[4].action.y==-65)
+assert(r[5].heading.y==-101 and r[6].action.x==4 and r[7].action.x==126)
+assert(W.mapContent.height==166 and W.mapScroll.offset==91)
+assert(r[2].text.value=="ÁÁÁÁÁÁÁÁÁ..." and r[2].action.fullZone==a.displayZone)
+assert(r[2].place.value=="非常非常非常非常非..." and r[2].action.fullPlace==a.displayPlace)
+assert(r[3].text.value=="B" and r[3].action.fullZone==nil)
+W.db.collapsed["c:A"]=true; W:RefreshMapPanel(true)
+assert(r[2].heading.shown and r[2].heading.y==-29 and r[3].action.y==-58)
+assert(not r[7].action.shown and r[7].action.entry==nil)
+W.db.collapsed["c:A"]=nil
+W.mapFavoritesOnly=true; W.db.favorites[b.key]=true; W:RefreshMapPanel(true)
+assert(r[2].action.entry==b and W.mapContent.height==65 and W.mapScroll.offset==0)
+W.mapFavoritesOnly=false; W:RefreshMapPanel(true)
+local menu
+GameTooltip={Hide=function() end}
+MenuUtil={CreateContextMenu=function(owner,build)
+    menu={}
+    build(owner,{CreateButton=function(_,title,click)
+        local option={title=title,click=click,enabled=true}
+        function option:SetEnabled(v) self.enabled=v end
+        menu[#menu+1]=option; return option
+    end})
+end}
+function W:FixedDestination(v) return not v.variable end
+local shown
+function W:ShowDestination(v) shown=v end
+W:OpenTeleportMenu({entry=a})
+assert(#menu==2 and menu[1].title=="Add" and menu[2].title=="Map" and menu[2].enabled)
+menu[1].click(); assert(W.db.favorites[a.key])
+W:OpenTeleportMenu({entry=a}); assert(menu[1].title=="Remove")
+menu[1].click(); assert(not W.db.favorites[a.key])
+menu[2].click(); assert(shown==a)
+a.variable=true; W:OpenTeleportMenu({entry=a}); assert(not menu[2].enabled)
+local oldMenu=menu; function InCombatLockdown() return true end
+W:OpenTeleportMenu({entry=b}); assert(menu==oldMenu)
+menu[1].click(); assert(not W.db.favorites[a.key])
+print("Waygate compact grid and context menu tests passed")
