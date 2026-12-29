@@ -69,6 +69,7 @@ TC.event:SetScript("OnEvent",function(_,event,arg,success)
         local id=arg
         if success==false or not id or not ((TC.observedItems and TC.observedItems[id]) or
             (TC.requestedItemNames and TC.requestedItemNames[id])) then return end
+        if TC.requestedDiscoveryItems then TC.requestedDiscoveryItems[id]=nil end
         TC.itemInfoSeen=TC.itemInfoSeen or {}
         if TC.itemInfoSeen[id] then return end
         TC.itemInfoSeen[id]=true
