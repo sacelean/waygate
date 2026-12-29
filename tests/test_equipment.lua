@@ -67,4 +67,37 @@ local wrong={slot=11,item=10,teleportGUID="travel",original="item:20",originalGU
 equippedID,equippedGUID,equippedLink=20,"different-copy","item:20"
 transaction(wrong); WG:RestoreTeleportEquipment(wrong); flush()
 assert(equippedGUID=="different-copy" and not pending(),"preserve manual replacement")
+-- A first click prepares the item without attempting its use. The second
+-- click must wait for the real equipped-item cooldown and a settled swap.
+local button={attributes={}}
+function button:SetAttribute(k,v) self.attributes[k]=v end
+local entry={item=10}
+equippedID,equippedGUID,equippedLink=nil,nil,nil
+bagID,bagGUID,bagLink=10,"travel","item:10"
+WG:PrepareEquipmentClick(button,entry)
+p=pending()
+assert(p and not p.attempted and button.attributes.type=="macro","first click equips")
+assert(WG:EquipmentTravelState(entry,0)=="equipping")
+equippedID,equippedGUID,equippedLink=10,"travel","item:10"
+bagID,bagGUID,bagLink=nil,nil,nil
+flush()
+assert(WG:TeleportEquipmentSlot(entry)==11)
+assert(WG:EquipmentTravelState(entry,nil)=="waiting")
+assert(WG:EquipmentTravelState(entry,30)=="cooling")
+function WG:Remaining() return 30 end
+button:SetAttribute("type","item")
+WG:PrepareEquipmentClick(button,entry)
+assert(not button.attributes.type and not p.attempted,"early click must not cast")
+function WG:Remaining() return 0 end
+assert(WG:EquipmentTravelState(entry,0)=="ready")
+button:SetAttribute("type","item")
+WG:PrepareEquipmentClick(button,entry)
+assert(button.attributes.type=="item" and p.attempted,"second click casts")
+events.handler(nil,"UNIT_SPELLCAST_START","player","cast-b",99)
+assert(WG:EquipmentTravelState(entry,0)=="casting")
+events.handler(nil,"UNIT_SPELLCAST_SUCCEEDED","player","cast-b",99)
+assert(WG:EquipmentTravelState(entry,0)=="restoring")
+flush(); flush()
+assert(not pending() and not equippedID and bagGUID=="travel","successful cast restores original empty slot")
+assert(not WG:EquipmentTravelState(entry,0),"green indicator clears")
 print("Waygate equipment tests passed")
