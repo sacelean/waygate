@@ -86,8 +86,12 @@ TC.event:SetScript("OnEvent",function(_,event,arg,success)
         TC:ScheduleDiscovery()
     elseif event=="SKILL_LINES_CHANGED" or event=="TRADE_SKILL_LIST_UPDATE"
         or event=="UPDATE_FACTION" or event=="ACHIEVEMENT_EARNED" then
-        TC:ScheduleDiscovery("spells")
-        TC:ScheduleDiscovery("toys")
+        if event=="UPDATE_FACTION" then
+            TC:ScheduleDiscovery()
+        else
+            TC:ScheduleDiscovery("spells")
+            TC:ScheduleDiscovery("toys")
+        end
     else
         TC:ScheduleDiscovery("spells")
     end
@@ -180,6 +184,7 @@ local cityRegions={
     [103]=97, [110]=94, [125]=127, [627]=619,
     [1161]=895, [1165]=862, [1670]=1550, [2112]=2025,
     [2339]=2248, [2393]=2395, [2605]=2395,
+    [500]=84, [503]=85, -- Bizmo's Brawlpub / Brawl'gar Arena
 }
 function TC:DestinationLabels(e)
     local zone=e.zoneName or L.UNCLASSIFIED

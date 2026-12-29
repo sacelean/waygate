@@ -123,3 +123,39 @@ function PlayerHasToy() return false end
 WG:DiscoverTeleports()
 assert(not keys()["t:333555"],"remove no longer owned toy")
 print("Waygate discovery tests passed")
+
+-- Faction-specific destinations and ownership use the same stable item key.
+local catalog={}
+assert(loadfile("Data.lua"))("Waygate",catalog)
+local byItem,byToy={},{}
+for _,v in ipairs(catalog.entries) do
+    if v.item then byItem[v.item]=v end
+    if v.toy then byToy[v.toy]=v end
+end
+WG.candidates={byItem[144391],byItem[144392],byItem[128353],byToy[110560],
+    {spell=777888,zone=84,faction="Alliance",dungeon=true}}
+items={144391,144392,128353}
+C_Container.GetContainerNumSlots=function(bag) return bag==0 and 3 or 0 end
+equipped=nil
+known[777888]=true
+function PlayerHasToy(id) return id==110560 end
+local faction="Horde"
+function UnitFactionGroup() return faction end
+WG:DiscoverTeleports()
+got=keys()
+assert(got["i:144392"].zone==503 and not got["i:144391"])
+assert(got["i:128353"].zone==525 and got["t:110560"].zone==525)
+assert(not got["s:777888"])
+faction="Alliance"
+WG:DiscoverTeleports({spells=true})
+got=keys()
+assert(got["i:144391"].zone==500 and not got["i:144392"])
+assert(got["i:128353"].zone==539 and got["t:110560"].zone==539)
+assert(got["s:777888"].dungeon)
+assert(byItem[128353].zone==nil and byToy[110560].zone==nil,"catalog must not be mutated")
+faction="Neutral"
+WG:DiscoverTeleports({spells=true})
+got=keys()
+assert(got["i:128353"].zone==nil and got["i:128353"].variable)
+assert(got["t:110560"].zone==nil and got["t:110560"].variable)
+print("Waygate faction destination tests passed")

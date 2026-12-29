@@ -131,3 +131,5 @@ The offline catalog contains 84 individually sourced spell locations (72 dungeon
 ### Funcionalidades futuras (sin implementar)
 
 - Modo coleccionista opcional: mostrar teletransportes no desbloqueados y filtrar los pendientes, con progreso, requisitos de obtención y previsualización, respetando clase, facción y la diferencia entre objetos no obtenidos y no presentes en las bolsas. Mantener desactivado por defecto. Pendiente de diseño.
+
+Los destinos dependientes de facción se resuelven por personaje: los anillos del club de lucha usan el mapa de su variante y la piedra de hogar de la ciudadela y la brújula del almirante usan la región de Draenor correspondiente. Sin facción conocida, los destinos dependientes permanecen sin ubicación fija.

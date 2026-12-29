@@ -30,23 +30,23 @@ TC.entries = {
     { item=51560, zone=125 },
     { item=52251, zone=125 },
     { item=58487, zone=207 },
-    { item=63206, zone=84 },
-    { item=63207, zone=85 },
-    { item=63352, zone=84 },
-    { item=63353, zone=85 },
+    { item=63206, zone=84, faction="Alliance" },
+    { item=63207, zone=85, faction="Horde" },
+    { item=63352, zone=84, faction="Alliance" },
+    { item=63353, zone=85, faction="Horde" },
     { item=63378, zone=245 },
     { item=63379, zone=245 },
     { item=64457, variable=true },
-    { item=65274, zone=85 },
-    { item=65360, zone=84 },
-    { item=95050, zone=499 },
-    { item=95051, zone=499 },
+    { item=65274, zone=85, faction="Horde" },
+    { item=65360, zone=84, faction="Alliance" },
+    { item=95050, zone=503, faction="Horde" }, -- Brawler's Guild: https://www.wowhead.com/item=95050
+    { item=95051, zone=500, faction="Alliance" }, -- Brawler's Guild: https://www.wowhead.com/item=95051
     { item=103678, zone=554 },
-    { item=118662, zone=525 },
-    { item=118663, zone=539 },
-    { item=118907, zone=499 },
-    { item=118908, zone=499 },
-    { item=128353, variable=true },
+    { item=118662, zone=525, faction="Horde" },
+    { item=118663, zone=539, faction="Alliance" },
+    { item=118907, zone=500, faction="Alliance" }, -- Brawler's Guild: https://www.wowhead.com/item=118907
+    { item=118908, zone=503, faction="Horde" }, -- Brawler's Guild: https://www.wowhead.com/item=118908
+    { item=128353, factionZones={Alliance=539,Horde=525} }, -- Admiral's Compass: https://www.wowhead.com/item=128353
     { item=129276, variable=true, continentMap=619 }, -- Beginner's Guide to Dimensional Rifting
     { item=37118, variable=true }, -- Scroll of Recall; can misfire
     { item=132523, variable=true },
@@ -54,10 +54,10 @@ TC.entries = {
     { item=139599, zone=627 },
     { item=142469, zone=42 },
     { item=144341, variable=true },
-    { item=144391, zone=499 },
-    { item=144392, zone=499 },
-    { item=166559, zone=1165 },
-    { item=166560, zone=1161 },
+    { item=144391, zone=500, faction="Alliance" }, -- Brawler's Guild: https://www.wowhead.com/item=144391
+    { item=144392, zone=503, faction="Horde" }, -- Brawler's Guild: https://www.wowhead.com/item=144392
+    { item=166559, zone=1165, faction="Horde" },
+    { item=166560, zone=1161, faction="Alliance" },
     { item=180817, zone=1543 },
     { item=193000, variable=true },
     { item=202046, zone=942 },
@@ -225,7 +225,7 @@ TC.entries = {
     { toy=93672, home=true },
     { toy=95567, zone=504 },
     { toy=95568, zone=504 },
-    { toy=110560, variable=true },
+    { toy=110560, factionZones={Alliance=539,Horde=525} }, -- Garrison Hearthstone: https://www.wowhead.com/item=110560
     { toy=112059, continentMap=572, variable=true },
     { toy=129929, variable=true },
     { toy=136849, variable=true }, -- Nature's Beacon

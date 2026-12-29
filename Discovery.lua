@@ -241,24 +241,34 @@ function WG:DiscoverTeleports(dirty)
     end
     local known=cache.known
     local entries,added={},{}
+    local faction=UnitFactionGroup and UnitFactionGroup("player")
     local function add(kind,id,metadata)
         local key=(kind=="spell" and "s:" or kind=="toy" and "t:" or "i:")..id
         if added[key] then return end
+        if metadata and metadata.faction and (faction=="Alliance" or faction=="Horde")
+            and metadata.faction~=faction then return end
         local record={}
         if metadata then for k,v in pairs(metadata) do record[k]=v end end
+        -- Resolve faction-specific destinations on the materialized entry,
+        -- never on the shared catalog or cached metadata.
+        if record.factionZones then
+            record.zone=record.factionZones[faction or ""]
+            record.variable=not record.zone or nil
+        end
         record[kind]=id
         record.key=key
         record.available=true
         record.source=kind
         entries[#entries+1]=record
         added[key]=true
+        return record
     end
     -- scanSpellbook has already verified spellbook entries using the
     -- localized name/description. Do not filter them a second time using
     -- C_Spell.GetSpellInfo: its name can differ from the spellbook label.
     for id in pairs(known) do
-        add("spell",id,bySpell[id])
-        if cache.dungeons[id] then entries[#entries].dungeon=true end
+        local record=add("spell",id,bySpell[id])
+        if record and cache.dungeons[id] then record.dungeon=true end
     end
     for id,meta in pairs(cache.travelItems) do add("item",id,meta) end
     for id in pairs(cache.usableToys) do add("toy",id,byToy[id]) end

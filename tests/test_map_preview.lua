@@ -80,7 +80,7 @@ function CreateFrame()
     return {RegisterEvent=function() end,SetScript=function() end}
 end
 load("Core.lua")
-local names={[37]="Elwynn Forest",[84]="Stormwind City",[2214]="The Ringing Deeps",[999]="Other Zone"}
+local names={[37]="Elwynn Forest",[84]="Stormwind City",[85]="Orgrimmar",[500]="Bizmo's Brawlpub",[503]="Brawl'gar Arena",[2214]="The Ringing Deeps",[999]="Other Zone"}
 function WG:MapInfo(id) return names[id] and {name=names[id],mapID=id} or nil end
 local function check(e,top,bottom)
     local a,b=WG:DestinationLabels(e)
@@ -88,6 +88,10 @@ local function check(e,top,bottom)
 end
 -- Names come from the game client, not hardcoded English UI strings.
 check({spell=3561,zone=84,zoneName="Stormwind City"},"Elwynn Forest","Stormwind City")
+check({item=144391,zone=500,zoneName="Bizmo's Brawlpub"},"Stormwind City","Bizmo's Brawlpub")
+check({item=144392,zone=503,zoneName="Brawl'gar Arena"},"Orgrimmar","Brawl'gar Arena")
+assert(WG:ResolveDestination(keys["i:144391"]).mapID==500)
+assert(WG:ResolveDestination(keys["i:144392"]).mapID==503)
 C_Spell.GetSpellDescription=function() return "Teleport to the entrance to Stonevault." end
 check({spell=445269,zone=2214,zoneName="The Ringing Deeps",dungeon=true},"The Ringing Deeps","Stonevault")
 check({spell=1,zone=999,zoneName="Other Zone"},"Other Zone",nil)

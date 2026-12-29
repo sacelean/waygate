@@ -1,5 +1,6 @@
 ## 0.6.0
 
+- Correct the six Brawler's Guild ring variants to their faction-specific maps (Bizmo's Brawlpub or Brawl'gar Arena); respect faction restrictions and resolve Garrison Hearthstone and Admiral's Compass to the character's Draenor region. Unknown factions retain variable destinations, and no arrival coordinates are invented.
 - Refine localized map-preview and equipment labels; use Blizzard's localized expansion names with a translated fallback, and validate all supported locale keys automatically.
 - Redesign the map sidebar with two columns per continent, full-width collapsible section headers and UTF-8-safe ellipses for long labels; retain complete names in tooltips.
 - Increase icon size and spacing and vertically center single- and two-line destination labels.
