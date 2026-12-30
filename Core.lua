@@ -1,7 +1,7 @@
 local name, TC = ...
 local L = TC.L or {OTHER="Otros destinos",HOME_GROUP="Piedras de hogar",VARIABLE="Destino variable",UNCLASSIFIED="Destino sin clasificar",MAP="Mapa",OTHER_LOC="Otras ubicaciones",HOME="Piedra de hogar",TOY="Juguete",ITEM="Objeto",SPELL="Hechizo"}
 TC.db = nil
-local defaults = { favorites={}, collapsed={}, hideMissing=false, showTooltips=true }
+local defaults = { favorites={}, collapsed={}, ignored={}, hideMissing=false, showTooltips=true }
 local function startup()
     WaygateDB = WaygateDB or {}
     TC.db = WaygateDB

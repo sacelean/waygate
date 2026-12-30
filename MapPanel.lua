@@ -55,6 +55,53 @@ local function fitLabel(fontString, value, maxWidth)
     return value
 end
 
+-- Native menus keep ignored destinations recoverable even when every
+-- appearance or every destination has been hidden.
+function WG:BuildIgnoreMenu(root)
+    if not self.db then return end
+    if root.SetScrollMode then root:SetScrollMode(320) end
+    local entries={}
+    for key,name in pairs(type(self.db.ignored)=="table" and self.db.ignored or {}) do
+        if type(key)=="string" then entries[#entries+1]={key=key,name=type(name)=="string" and name or key} end
+    end
+    table.sort(entries,function(a,b)
+        if a.name~=b.name then return a.name<b.name end
+        return a.key<b.key
+    end)
+    if #entries==0 then
+        local empty=root:CreateButton(L.IGNORE_EMPTY)
+        empty:SetEnabled(false)
+    end
+    for _,entry in ipairs(entries) do
+        local key=entry.key
+        root:CreateButton(entry.name,function()
+            if WG:SetIgnored(key,false) and MenuResponse then return MenuResponse.Refresh end
+        end)
+    end
+end
+
+function WG:BuildHearthstoneAppearanceMenu(root)
+    if root.SetScrollMode then root:SetScrollMode(320) end
+    local appearances={}
+    for _,entry in ipairs(self.hearthstoneAppearances or {}) do
+        appearances[#appearances+1]={entry=entry,name=self:Name(entry)}
+    end
+    table.sort(appearances,function(a,b)
+        if a.name~=b.name then return a.name<b.name end
+        return a.entry.key<b.entry.key
+    end)
+    if #appearances==0 then
+        local empty=root:CreateButton(L.IGNORE_EMPTY)
+        empty:SetEnabled(false)
+    end
+    for _,appearance in ipairs(appearances) do
+        local entry=appearance.entry
+        root:CreateCheckbox(appearance.name,function() return not WG:IsIgnored(entry) end,function()
+            if WG:SetIgnored(entry,not WG:IsIgnored(entry)) and MenuResponse then return MenuResponse.Refresh end
+        end)
+    end
+end
+
 -- Right-click is not a registered secure action. Only the left button
 -- may activate a teleport or prepare temporary equipment.
 function WG:OpenTeleportMenu(button)
@@ -72,6 +119,15 @@ function WG:OpenTeleportMenu(button)
             if not InCombatLockdown() then WG:ShowDestination(entry) end
         end)
         preview:SetEnabled(WG:FixedDestination(entry) and true or false)
+        if entry.hearthstoneGroup then
+            WG:BuildHearthstoneAppearanceMenu(root:CreateButton(L.HOME_APPEARANCES))
+        end
+        local hide=root:CreateButton(L.IGNORE_ADD,function()
+            WG:SetIgnored(entry,true)
+        end)
+        if entry.item and WG.EquipmentTravelState and WG:EquipmentTravelState(entry,nil) then
+            hide:SetEnabled(false)
+        end
     end)
 end
 
@@ -243,6 +299,8 @@ function WG:InitializeMapPanel()
             if InCombatLockdown() then return end
             root:SetTag("MENU_WAYGATE_SETTINGS")
             WG:BuildMapOrderMenu(root:CreateButton(L.SORT_SECTIONS))
+            WG:BuildIgnoreMenu(root:CreateButton(L.IGNORE_LIST))
+            WG:BuildHearthstoneAppearanceMenu(root:CreateButton(L.HOME_APPEARANCES))
             root:CreateDivider()
             root:CreateTitle(L.PREVIEW_OPTIONS)
             local function toggle(key,title,default)
@@ -422,7 +480,8 @@ function WG:MakeMapRow(index)
         if not entry or InCombatLockdown() then return end
         if entry.hearthstoneGroup then
             local chosen=WG:ChooseHearthstoneVariant(entry,true)
-            if chosen then setTeleportAction(button,chosen) end
+            if chosen then setTeleportAction(button,chosen)
+            else button:SetAttribute("type",nil) end
         else
             setTeleportAction(button,entry)
             if entry.housing then

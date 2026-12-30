@@ -171,7 +171,7 @@ function W:FixedDestination(v) return not v.variable end
 local shown
 function W:ShowDestination(v) shown=v end
 W:OpenTeleportMenu({entry=a})
-assert(#menu==2 and menu[1].title=="Add" and menu[2].title=="Map" and menu[2].enabled)
+assert(#menu==3 and menu[1].title=="Add" and menu[2].title=="Map" and menu[2].enabled)
 menu[1].click(); assert(W.db.favorites[a.key])
 W:OpenTeleportMenu({entry=a}); assert(menu[1].title=="Remove")
 menu[1].click(); assert(not W.db.favorites[a.key])
@@ -352,3 +352,33 @@ assert(attrs.type=="returnhome" and attrs["house-guid"]==nil and attrs["house-pl
 W.entries={a}; W:RefreshMapPanel(true)
 assert(attrs.type=="spell" and attrs["house-neighborhood-guid"]==nil)
 print("Waygate housing secure action tests passed")
+
+-- Context and settings menu actions restore hidden entries, and all owned
+-- hearthstone appearances remain selectable even when disabled.
+W.L.IGNORE_ADD="Hide"; W.L.IGNORE_EMPTY="Empty"; W.L.HOME_APPEARANCES="Appearances"
+W.db.ignored={}
+function W:IsIgnored(v) return self.db.ignored[type(v)=="table" and v.key or v]~=nil end
+function W:SetIgnored(v,hide)
+    local k=type(v)=="table" and v.key or v
+    self.db.ignored[k]=hide and k or nil
+    return true
+end
+W:OpenTeleportMenu({entry=a})
+assert(menu[3].title=="Hide"); menu[3].click(); assert(W:IsIgnored(a))
+local ignoredMenu=menuNode("ignored")
+W:BuildIgnoreMenu(ignoredMenu)
+assert(#ignoredMenu.children==1)
+ignoredMenu.children[1].click(); assert(not W:IsIgnored(a))
+function W:Name(v) return v.key end
+W.hearthstoneAppearances={{key="i:6948"},{key="t:64488"}}
+local appearanceMenu=menuNode("appearances")
+function appearanceMenu:CreateCheckbox(title,selected,click)
+    local n=self:CreateButton(title,click); n.selected=selected; return n
+end
+W:BuildHearthstoneAppearanceMenu(appearanceMenu)
+assert(#appearanceMenu.children==2 and appearanceMenu.children[1].selected())
+appearanceMenu.children[1].click()
+assert(not appearanceMenu.children[1].selected())
+appearanceMenu.children[1].click()
+assert(appearanceMenu.children[1].selected())
+print("Waygate ignore menu tests passed")

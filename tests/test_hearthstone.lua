@@ -97,3 +97,34 @@ assert(not rows["h:hearthstone"] and rows["s:556"],
        "no empty hearthstone group should be shown")
 
 print("Waygate grouped hearthstone tests passed")
+
+-- Ignore settings persist across rescans and all disabled variants remain
+-- available for management, even when the shared row disappears.
+ownedBag[1]=6948
+ownedToys[64488]=true
+ownedToys[163045]=true
+WG:ScheduleDiscovery()
+rows=list()
+WG.db.favorites["t:221966"]=true
+assert(WG:SetIgnored(rows["t:221966"],true))
+assert(not list()["t:221966"] and WG.db.favorites["t:221966"])
+WG:ScheduleDiscovery()
+assert(not list()["t:221966"])
+assert(WG:SetIgnored("t:221966",false) and list()["t:221966"])
+local appearances=WG.hearthstoneAppearances
+assert(#appearances==3)
+assert(WG:SetIgnored(appearances[1],true))
+assert(#list()["h:hearthstone"].variants==2)
+for i=1,20 do assert(WG:ChooseHearthstoneVariant(list()["h:hearthstone"],true).key~=appearances[1].key) end
+assert(WG:SetIgnored(appearances[2],true))
+assert(WG:SetIgnored(appearances[3],true))
+assert(not list()["h:hearthstone"] and #WG.hearthstoneAppearances==3)
+assert(WG:SetIgnored(appearances[2].key,false))
+assert(WG:ChooseHearthstoneVariant(list()["h:hearthstone"],true).key==appearances[2].key)
+assert(WG:SetIgnored(list()["h:hearthstone"],true))
+assert(not list()["h:hearthstone"])
+assert(WG:SetIgnored("h:hearthstone",false) and list()["h:hearthstone"])
+combat=true
+assert(not WG:SetIgnored("s:556",true) and list()["s:556"])
+combat=false
+print("Waygate ignore and appearance selection tests passed")

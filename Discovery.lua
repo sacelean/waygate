@@ -221,6 +221,36 @@ function WG:AppendHousingEntries(entries)
     end
 end
 
+-- Preferences use stable spell/item/toy/house keys and are account-wide.
+-- Store a label as well so an ignored entry can be restored even when it
+-- is no longer owned by the active character.
+function WG:IsIgnored(entry)
+    local key=type(entry)=="table" and entry.key or entry
+    local ignored=self.db and self.db.ignored
+    return type(ignored)=="table" and key~=nil and ignored[key]~=nil or false
+end
+
+function WG:SetIgnored(entry, ignored)
+    if not self.db or InCombatLockdown() then return false end
+    local key=type(entry)=="table" and entry.key or entry
+    if type(key)~="string" or key=="" then return false end
+    -- Do not hide the row needed to finish a temporary equipment operation.
+    if ignored and type(entry)=="table" and entry.item and self.EquipmentTravelState
+        and self:EquipmentTravelState(entry,nil) then return false end
+    if type(self.db.ignored)~="table" then self.db.ignored={} end
+    if ignored then
+        local name=type(entry)=="table" and (entry.displayName or (self.Name and self:Name(entry))) or key
+        self.db.ignored[key]=name or key
+    else
+        self.db.ignored[key]=nil
+    end
+    -- Re-materialize the cached ownership immediately, rather than leaving
+    -- a previously prepared secure action armed until the next scan.
+    self:DiscoverTeleports({ignore=true})
+    if self.mapPanel and self.mapPanel:IsShown() then self:RefreshMapPanel(true) end
+    return true
+end
+
 function WG:DiscoverTeleports(dirty)
     if InCombatLockdown() then
         self.discoveryDeferred=true
@@ -337,14 +367,17 @@ function WG:DiscoverTeleports(dirty)
     -- Only explicit home-marked item/toy variants are grouped; e.g.
     -- Astral Recall is a separate spell with its own cooldown.
     -- The group is stable across rescans and Favorites uses one key.
-    local variants,other={},{}
+    local variants,other,appearances={},{},{}
     for _,entry in ipairs(entries) do
         if entry.home and (entry.toy or entry.item) then
-            variants[#variants+1]=entry
+            appearances[#appearances+1]=entry
+            if not self:IsIgnored(entry) then variants[#variants+1]=entry end
         else
             other[#other+1]=entry
         end
     end
+    table.sort(appearances,function(a,b) return a.key<b.key end)
+    self.hearthstoneAppearances=appearances
     if #variants>0 then
         table.sort(variants,function(a,b) return a.key<b.key end)
         local group={
@@ -360,6 +393,14 @@ function WG:DiscoverTeleports(dirty)
     local previous=self.entries
     self.entries=other
     self:PrepareEntries()
+    -- Filter after assigning keys (including Housing). Keep favorites and
+    -- arrival history untouched; restoring an entry restores its preferences.
+    local visible={}
+    for _,entry in ipairs(other) do
+        if not self:IsIgnored(entry) then visible[#visible+1]=entry end
+    end
+    other=visible
+    self.entries=other
     -- Compare presentation and ownership, including hearthstone variants.
     -- Keep the previous rows/actions when a scan has not changed anything.
     local function signature(list)
@@ -390,8 +431,12 @@ end
 function WG:ChooseHearthstoneVariant(group, onActivation)
     if not group or not group.hearthstoneGroup or
         not group.variants or #group.variants==0 then return nil end
-    local variants=group.variants
+    local variants={}
+    for _,variant in ipairs(group.variants) do
+        if not self:IsIgnored(variant) then variants[#variants+1]=variant end
+    end
     local count=#variants
+    if count==0 then group.activeVariant=nil; return nil end
     -- Do not count background refreshes as uses. Otherwise an intervening
     -- automatic discovery could accidentally repeat the previous animation.
     local last=self.lastUsedHearthstoneVariantKey

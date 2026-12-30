@@ -1,3 +1,9 @@
+## 0.7.3
+
+- Add a persistent, account-wide ignore list for individual teleports and the shared Hearthstone entry, with a restore menu in the map settings. Favorites and learned locations are retained.
+- Choose enabled Hearthstone appearances from the shared row context menu or map settings; random selection excludes disabled variants, including when all variants are disabled.
+- Refresh secure rows immediately outside combat and prevent hiding an item with an active temporary equipment transaction. Localize the new menus and add regression tests.
+
 ## 0.7.2
 
 - Exclude Hearthstone card-game items and toys from teleport discovery across locales. Do not treat the word Hearthstone (or localized equivalents) by itself as a travel effect; registered hearthstones and genuine travel effects remain supported.
