@@ -31,7 +31,7 @@ for _,file in ipairs({"Core.lua","MapPanel.lua","MapPreview.lua","Equipment.lua"
         assert(rawget(english,key),file.." unknown literal "..key)
     end
 end
-assert(get("esMX").PREVIEW_LEARN==get("esES").PREVIEW_LEARN")
+assert(get("esMX").PREVIEW_LEARN==get("esES").PREVIEW_LEARN)
 assert(get("enGB").SETTINGS==english.SETTINGS)
 assert(get("unknown").SETTINGS==english.SETTINGS)
 print(("Waygate locale tests passed: %d literals across 12 client locales"):format(count))

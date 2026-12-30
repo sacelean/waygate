@@ -261,3 +261,56 @@ WG.previewDestination=nil
 update(map,1)
 assert(checks==4,"no marker recovery when no preview is active")
 print("Waygate arrival and preview scheduling tests passed")
+
+-- Housing map data has actual plot coordinates, not arbitrary player positions.
+WG.db={}
+local homeA={housing=true,houseGUID="house-a",neighborhoodGUID="area-a",plotID=3}
+local homeB={housing=true,houseGUID="house-b",neighborhoodGUID="area-b",plotID=3}
+local back={housing=true,housingReturn=true}
+WG.ownedHouses={homeA,homeB}
+local neighborhood="area-a"
+local outdoor=true
+local currentMap=2352
+local plotData={{plotID=3,mapPosition=pos(.21,.42)}}
+C_Housing={
+    GetCurrentNeighborhoodGUID=function() return neighborhood end,
+    IsOnNeighborhoodMap=function() return outdoor end,
+    GetUIMapIDForNeighborhood=function(guid) return guid=="area-a" and 2352 or 2351 end,
+}
+C_HousingNeighborhood={GetNeighborhoodMapData=function() return plotData end}
+C_Map.GetBestMapForUnit=function() return currentMap end
+assert(WG:FixedDestination(homeA) and WG:ResolveDestination(homeA).precision=="zone")
+assert(not WG:FixedDestination(back) and not WG:ResolveDestination(back))
+WG:LearnHousingLocations()
+local learned=WG:ResolveDestination(homeA)
+assert(learned.precision=="plot" and learned.mapID==2352 and learned.x==.21 and learned.y==.42)
+assert(WG:ResolveDestination(homeB).precision=="zone","same plot number in another neighborhood is not a match")
+neighborhood="area-b"; currentMap=2351
+plotData={{plotID=3,mapPosition=pos(.61,.72)}}
+WG.db.previewLearn=false
+WG:LearnHousingLocations()
+assert(WG:ResolveDestination(homeB).precision=="zone","learning preference")
+WG.db.previewLearn=true; outdoor=false
+WG:LearnHousingLocations()
+assert(WG:ResolveDestination(homeB).precision=="zone","never use an interior")
+outdoor=true; currentMap=2352
+WG:LearnHousingLocations()
+assert(WG:ResolveDestination(homeB).precision=="zone","reject mismatched map")
+currentMap=2351
+plotData={{plotID=3,mapPosition=pos(0,0)}}
+WG:LearnHousingLocations()
+assert(WG:ResolveDestination(homeB).precision=="zone","reject invalid position")
+plotData={{plotID=3,mapPosition=pos(.61,.72)},{plotID=3,mapPosition=pos(.1,.2)}}
+WG:LearnHousingLocations()
+assert(WG:ResolveDestination(homeB).precision=="zone","reject duplicate plot")
+plotData={{plotID=3,mapPosition=pos(.61,.72)}}
+WG:LearnHousingLocations()
+assert(WG:ResolveDestination(homeB).x==.61)
+function UnitGUID() return "Player-other" end
+assert(WG:ResolveDestination(homeA).x==.21,"account-wide coordinates")
+assert(not WG:ArrivalExport():find("house-a",1,true),"never export housing IDs")
+local moved={housing=true,houseGUID="house-a",neighborhoodGUID="area-a",plotID=4}
+assert(WG:ResolveDestination(moved).precision=="zone","old coordinates cannot survive a move")
+WG:PruneHousingLocations({moved})
+assert(next(WG.db.housingLocations)==nil,"prune moved and relinquished houses")
+print("Waygate housing location learning tests passed")

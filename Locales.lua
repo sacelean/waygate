@@ -1,6 +1,7 @@
 local _, WG = ...
 local translations = {
     enUS = {
+        PREVIEW_HOUSING = "Recorded house plot",
         HOUSING_GROUP = "Housing",
         HOUSING_PLOT = "Plot %d",
         HOUSING_RETURN = "Return to previous location",
@@ -54,6 +55,7 @@ local translations = {
         EQUIP_READY = "Item equipped. Click again when the cooldown ends.",
     },
     esES = {
+        PREVIEW_HOUSING = "Parcela del hogar registrada",
         HOUSING_GROUP = "Hogares",
         HOUSING_PLOT = "Parcela %d",
         HOUSING_RETURN = "Volver a la ubicación anterior",
@@ -107,6 +109,7 @@ local translations = {
         EQUIP_READY = "Objeto equipado. Vuelve a pulsar cuando termine el tiempo de reutilización.",
     },
     deDE = {
+        PREVIEW_HOUSING = "Gespeichertes Hausgrundstück",
         HOUSING_GROUP = "Behausungen",
         HOUSING_PLOT = "Grundstück %d",
         HOUSING_RETURN = "Zum vorherigen Ort zurückkehren",
@@ -160,6 +163,7 @@ local translations = {
         EQUIP_READY = "Gegenstand angelegt. Klicke nach Ablauf der Abklingzeit erneut.",
     },
     frFR = {
+        PREVIEW_HOUSING = "Parcelle du logement enregistrée",
         HOUSING_GROUP = "Logements",
         HOUSING_PLOT = "Parcelle %d",
         HOUSING_RETURN = "Retour à l’emplacement précédent",
@@ -213,6 +217,7 @@ local translations = {
         EQUIP_READY = "Objet équipé. Cliquez à nouveau à la fin du temps de recharge.",
     },
     itIT = {
+        PREVIEW_HOUSING = "Lotto dell'abitazione registrato",
         HOUSING_GROUP = "Abitazioni",
         HOUSING_PLOT = "Lotto %d",
         HOUSING_RETURN = "Torna alla posizione precedente",
@@ -266,6 +271,7 @@ local translations = {
         EQUIP_READY = "Oggetto equipaggiato. Clicca di nuovo al termine del tempo di recupero.",
     },
     ptBR = {
+        PREVIEW_HOUSING = "Lote da moradia registrado",
         HOUSING_GROUP = "Moradias",
         HOUSING_PLOT = "Lote %d",
         HOUSING_RETURN = "Voltar ao local anterior",
@@ -319,6 +325,7 @@ local translations = {
         EQUIP_READY = "Item equipado. Clique novamente quando o tempo de recarga terminar.",
     },
     ruRU = {
+        PREVIEW_HOUSING = "Сохранённый участок дома",
         HOUSING_GROUP = "Жильё",
         HOUSING_PLOT = "Участок %d",
         HOUSING_RETURN = "Вернуться в предыдущее место",
@@ -372,6 +379,7 @@ local translations = {
         EQUIP_READY = "Предмет экипирован. Нажмите ещё раз по окончании времени восстановления.",
     },
     koKR = {
+        PREVIEW_HOUSING = "기록된 하우징 부지",
         HOUSING_GROUP = "하우징",
         HOUSING_PLOT = "부지 %d",
         HOUSING_RETURN = "이전 위치로 돌아가기",
@@ -425,6 +433,7 @@ local translations = {
         EQUIP_READY = "아이템을 착용했습니다. 재사용 대기시간이 끝나면 다시 클릭하세요.",
     },
     zhCN = {
+        PREVIEW_HOUSING = "已记录的住宅地块",
         HOUSING_GROUP = "住宅",
         HOUSING_PLOT = "地块 %d",
         HOUSING_RETURN = "返回之前的位置",
@@ -478,6 +487,7 @@ local translations = {
         EQUIP_READY = "物品已装备，冷却结束后再次点击。",
     },
     zhTW = {
+        PREVIEW_HOUSING = "已記錄的住宅地塊",
         HOUSING_GROUP = "住宅",
         HOUSING_PLOT = "地塊 %d",
         HOUSING_RETURN = "返回先前的位置",

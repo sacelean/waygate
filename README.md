@@ -10,7 +10,7 @@ Waygate es un addon para **World of Warcraft Retail** que reúne accesos a telet
 - Favoritos, filtro para mostrar únicamente los favoritos y botón de revisión manual como alternativa al refresco automático.
 - Una única entrada «Piedra de hogar» que agrupa las animaciones desbloqueadas y elige una variante al usarla, sin repetir la anterior si hay varias disponibles.
 - Descubrimiento automático de habilidades aprendidas, objetos en bolsas, objetos equipados y juguetes desbloqueados.
-- Sección Hogares: casas de ambas facciones detectadas desde el listado de Blizzard, acceso seguro con clic izquierdo, favoritos, reutilización compartida y regreso a la ubicación anterior cuando el juego lo permite.
+- Sección Hogares: casas de ambas facciones detectadas desde el listado de Blizzard, acceso seguro con clic izquierdo, favoritos, reutilización compartida y regreso a la ubicación anterior cuando el juego lo permite. Aprende las coordenadas de la parcela desde el mapa del vecindario al visitarlo, las comparte entre personajes y descarta datos obsoletos al cambiar de casa. La previsualización respeta los ajustes de aprendizaje e icono del mapa.
 - Detección dinámica de nuevos hechizos de teletransporte a partir del libro de hechizos y de efectos de uso de objetos.
 - Actualización automática al cambiar equipamiento, recibir objetos, aprender hechizos, desbloquear juguetes y después de combate.
 - Iconos, tooltips y reutilizaciones.

@@ -112,6 +112,7 @@ local function validPosition(x,y)
 end
 WG.ValidArrivalPosition=validPosition
 function WG:FixedDestination(e)
+    if e and e.housing then return self:HousingDestination(e)~=nil end
     return e and not e.variable and not e.continentMap and not e.home
         and not e.hearthstoneGroup and validMap(e.zone)
 end
@@ -119,6 +120,86 @@ local function position(p)
     if not p or not ordinary(p) or not p.GetXY then return end
     local x,y=p:GetXY()
     if validPosition(x,y) then return x,y end
+end
+-- Housing locations are account-wide, but are valid only for the exact
+-- house, neighborhood and plot returned by the current ownership list.
+local function housingMap(guid)
+    if not (C_Housing and C_Housing.GetUIMapIDForNeighborhood) then return end
+    local ok,id=pcall(C_Housing.GetUIMapIDForNeighborhood,guid)
+    if ok and validMap(id) then return id end
+end
+local function samePlot(a,b)
+    return a and b and a.houseGUID==b.houseGUID
+        and a.neighborhoodGUID==b.neighborhoodGUID and a.plotID==b.plotID
+end
+function WG:HousingDestination(e)
+    if not e or e.housingReturn or not e.houseGUID or not e.neighborhoodGUID then return end
+    local store=self.db and self.db.housingLocations
+    local saved=type(store)=="table" and store[e.houseGUID]
+    local mapID=housingMap(e.neighborhoodGUID)
+    if type(saved)=="table" and samePlot(saved,e) and validMap(saved.mapID)
+        and (not mapID or mapID==saved.mapID) and validPosition(saved.x,saved.y) then
+        return {mapID=saved.mapID,x=saved.x,y=saved.y,precision="plot",source="Blizzard",
+            houseGUID=e.houseGUID,neighborhoodGUID=e.neighborhoodGUID,plotID=e.plotID}
+    end
+    if mapID and self:MapInfo(mapID) then
+        return {mapID=mapID,precision="zone",houseGUID=e.houseGUID,
+            neighborhoodGUID=e.neighborhoodGUID,plotID=e.plotID}
+    end
+end
+function WG:LearnHousingLocations()
+    if not self:PreviewOption("previewLearn") or InCombatLockdown()
+        or not (C_Housing and C_Housing.GetCurrentNeighborhoodGUID
+        and C_Housing.IsOnNeighborhoodMap and C_HousingNeighborhood
+        and C_HousingNeighborhood.GetNeighborhoodMapData) then return end
+    if not C_Housing.IsOnNeighborhoodMap() then return end
+    local guid=C_Housing.GetCurrentNeighborhoodGUID()
+    if not ordinary(guid) or type(guid)~="string" or guid=="" then return end
+    local mapID=housingMap(guid)
+    if not mapID then return end
+    -- Do not associate a stale neighborhood response or interior map with
+    -- another neighborhood. The player must be on the actual exterior map.
+    if not (C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")==mapID) then return end
+    local owned={}
+    for _,house in ipairs(self.ownedHouses or {}) do
+        if house.neighborhoodGUID==guid then owned[house.plotID]=house end
+    end
+    if not next(owned) then return end
+    local plots=C_HousingNeighborhood.GetNeighborhoodMapData()
+    if type(plots)~="table" then return end
+    local matches={}
+    for _,plot in ipairs(plots) do
+        if owned[plot.plotID] then
+            -- Ambiguous duplicate plot IDs must not produce a marker.
+            if matches[plot.plotID]~=nil then matches[plot.plotID]=false
+            else
+                local x,y=position(plot.mapPosition)
+                matches[plot.plotID]=x and {x=x,y=y} or false
+            end
+        end
+    end
+    for plotID,point in pairs(matches) do
+        if point then
+            local house=owned[plotID]
+            if type(self.db.housingLocations)~="table" then self.db.housingLocations={} end
+            self.db.housingLocations[house.houseGUID]={houseGUID=house.houseGUID,
+                neighborhoodGUID=guid,plotID=plotID,mapID=mapID,x=point.x,y=point.y}
+        end
+    end
+end
+function WG:PruneHousingLocations(houses)
+    local current={}
+    for _,house in ipairs(houses) do current[house.houseGUID]=house end
+    local store=self.db and self.db.housingLocations
+    if type(store)=="table" then
+        for key,saved in pairs(store) do
+            if type(saved)~="table" or not samePlot(saved,current[key]) then store[key]=nil end
+        end
+    end
+    local d=self.previewDestination
+    if d and d.houseGUID and not samePlot(d,current[d.houseGUID]) then
+        self:ClearDestinationPreview()
+    end
 end
 local function characterKey()
     local guid=UnitGUID and UnitGUID("player")
@@ -180,6 +261,7 @@ function WG:JournalArrival(e)
     end
 end
 function WG:ResolveDestination(e)
+    if e and e.housing then return self:HousingDestination(e) end
     if not self:FixedDestination(e) or not self:MapInfo(e.zone) then return end
     local store=self:ArrivalStore(false)
     local learned=store and store[self:Key(e)]
@@ -196,6 +278,7 @@ function WG:ResolveDestination(e)
 end
 function WG:PreviewPrecision(d)
     if not d then return L.PREVIEW_ZONE end
+    if d.precision=="plot" then return L.PREVIEW_HOUSING end
     return d.precision=="observed" and L.PREVIEW_OBSERVED
         or d.precision=="approximate" and L.PREVIEW_APPROX or L.PREVIEW_ZONE
 end
@@ -228,7 +311,7 @@ function Pin:OnLoad()
 end
 function Pin:OnAcquired(destination)
     self.destination=destination
-    if destination.precision=="observed" then
+    if destination.precision=="observed" or destination.precision=="plot" then
         self.rim:SetTexture("Interface\\AddOns\\Waygate\\Art\\WaygatePinObserved.tga")
     else
         self.rim:SetTexture("Interface\\AddOns\\Waygate\\Art\\WaygatePinApproximate.tga")
@@ -380,6 +463,7 @@ function WG:ClearArrivalObservation()
 end
 function WG:BeginArrivalObservation(e)
     self:ClearArrivalObservation()
+    if e and e.housing then return end
     if not self:PreviewOption("previewLearn") or not self:FixedDestination(e) or not characterKey() then return end
     local spell=e.spell
     if not spell and C_Item and C_Item.GetItemSpell then

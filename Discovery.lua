@@ -188,6 +188,7 @@ function WG:ReceiveHousing(houses)
         end
     end
     self.ownedHouses=owned
+    if self.PruneHousingLocations then self:PruneHousingLocations(owned) end
     self:ScheduleDiscovery("housing")
 end
 
@@ -410,6 +411,9 @@ function WG:ScheduleDiscovery(kind)
         self.discoveryDirty={}
         if dirty.all then self:RequestHousing() end
         self:DiscoverTeleports(dirty)
+        if (dirty.all or dirty.housing) and self.LearnHousingLocations then
+            self:LearnHousingLocations()
+        end
         if self.mapPanel and self.mapPanel:IsShown() then
             self:RefreshMapPanel()
         end

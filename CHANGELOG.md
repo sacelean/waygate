@@ -1,3 +1,9 @@
+## 0.7.1
+
+- Learn owned housing plot coordinates from the native neighborhood map after visiting the neighborhood; store by house, neighborhood and plot, shared across the account. Invalidate locations after moving or relinquishing a house.
+- Preview the neighborhood even before learning the plot when Blizzard supplies its map ID, and use the existing marker visibility, right-click navigation and learning preferences. Personal housing identifiers and coordinates are excluded from arrival exports.
+- Fix a pre-existing malformed assertion in the locale validation test and add housing map regression tests.
+
 ## 0.7.0
 
 - Discover owned houses asynchronously through Blizzard's Housing API, with separate destinations, neighborhood names, plot numbers, favorites and configurable Housing section ordering.
