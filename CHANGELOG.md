@@ -1,3 +1,8 @@
+## 0.7.2
+
+- Exclude Hearthstone card-game items and toys from teleport discovery across locales. Do not treat the word Hearthstone (or localized equivalents) by itself as a travel effect; registered hearthstones and genuine travel effects remain supported.
+- Add regression tests for card-game false positives and correct the neighborhood map fixtures in the housing preview test.
+
 ## 0.7.1
 
 - Learn owned housing plot coordinates from the native neighborhood map after visiting the neighborhood; store by house, neighborhood and plot, shared across the account. Invalidate locations after moving or relinquishing a house.

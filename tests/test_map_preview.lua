@@ -264,6 +264,7 @@ print("Waygate arrival and preview scheduling tests passed")
 
 -- Housing map data has actual plot coordinates, not arbitrary player positions.
 WG.db={}
+names[2352]="Neighborhood A"; names[2351]="Neighborhood B"
 local homeA={housing=true,houseGUID="house-a",neighborhoodGUID="area-a",plotID=3}
 local homeB={housing=true,houseGUID="house-b",neighborhoodGUID="area-b",plotID=3}
 local back={housing=true,housingReturn=true}

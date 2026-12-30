@@ -5,6 +5,16 @@ local _, WG = ...
 -- travel abilities can appear in the "Other destinations" group.
 -- No item/toy is considered owned just because its ID is in the registry.
 
+-- Hearthstone is also a card game. These are verified non-travel items,
+-- regardless of client locale or the name of their use effect.
+local nonTravelItems={
+    [118427]=true, -- Autographed Hearthstone Card
+    [119211]=true, -- Golden Hearthstone Card: Lord Jaraxxus
+    [119212]=true, -- Winning Hand
+    [211946]=true, -- Hearthstone Game Table
+    [212924]=true, -- Stolen Hearthstone Card
+}
+
 local function travelName(name, strict)
     if type(name) ~= "string" then return false end
     local n = name:lower()
@@ -18,13 +28,11 @@ local function travelName(name, strict)
         if n:find(prefix,1,true)==1 then return true end
     end
     if strict then return false end
-    for _,word in ipairs({"wurmloch","ruhestein","trou de ver","pierre de foyer","pietra del ritorno","buco nero","buraco de minhoca","pedra de regresso","камень возвращения","червоточина","귀환석","웜홀","炉石","虫洞","爐石","蟲洞"}) do
+    for _,word in ipairs({"wurmloch","trou de ver","buco nero","buraco de minhoca","червоточина","웜홀","虫洞","蟲洞"}) do
         if n:find(word,1,true) then return true end
     end
     return n:find("wormhole", 1, true) or
            n:find("agujero de gusano", 1, true) or
-           n:find("hearthstone", 1, true) or
-           n:find("piedra de hogar", 1, true) or
            n:find("teleportation", 1, true) or
            n:find("teletransporte", 1, true)
 end
@@ -127,6 +135,7 @@ end
 -- explicitly describes a self teleport. Avoid broad "teleport" matches
 -- (combat abilities, target teleports and cosmetic effects).
 local function itemTravelEffect(id)
+    if nonTravelItems[id] then return false end
     if not C_Item or not C_Item.GetItemSpell then return false end
     local name,spell=C_Item.GetItemSpell(id)
     if travelName(name,false) or (spell and dungeonTeleportDescription(spell)) then return true end
@@ -135,7 +144,12 @@ local function itemTravelEffect(id)
     local d=desc:lower()
     for _,phrase in ipairs({"teleports you to your hearthstone","teleport you to your hearthstone",
         "returns you to your hearthstone","teleports the caster to your hearthstone",
-        "teletransporta a la ubicación de tu piedra de hogar","te devuelve a la ubicación de tu piedra de hogar"}) do
+        "teletransporta a la ubicación de tu piedra de hogar","te devuelve a la ubicación de tu piedra de hogar",
+        "teletransporta a la ubicación de tu piedra del hogar","te devuelve a la ubicación de tu piedra del hogar",
+        "returns you to your home location","teleports you to your home location",
+        "bringt euch zu eurem heimatort zurück","ramène à votre foyer",
+        "ti riporta alla tua locanda","leva você de volta à sua estalagem",
+        "возвращает вас в место привязки","귀환석이 지정된 장소","返回炉石绑定地点","返回爐石綁定地點"}) do
         if d:find(phrase,1,true) then return true end
     end
     return false
@@ -144,14 +158,14 @@ end
 local function scanToys(registered)
     local toys={}
     for id in pairs(registered) do
-        if PlayerHasToy and PlayerHasToy(id) then toys[id]=true end
+        if not nonTravelItems[id] and PlayerHasToy and PlayerHasToy(id) then toys[id]=true end
     end
     -- The toy-box's filtered list is useful for discovering new toy IDs;
     -- it is deliberately not modified, so existing UI filters are preserved.
     if C_ToyBox and C_ToyBox.GetNumFilteredToys and C_ToyBox.GetToyFromIndex then
         for index=1,(C_ToyBox.GetNumFilteredToys() or 0) do
             local id=C_ToyBox.GetToyFromIndex(index)
-            if type(id)=="number" and PlayerHasToy and PlayerHasToy(id) then
+            if type(id)=="number" and not nonTravelItems[id] and PlayerHasToy and PlayerHasToy(id) then
                 local _,name
                 if C_ToyBox.GetToyInfo then _,name=C_ToyBox.GetToyInfo(id) end
                 if registered[id] or travelName(name,false) or itemTravelEffect(id) then toys[id]=true end
@@ -259,7 +273,7 @@ function WG:DiscoverTeleports(dirty)
         cache.travelItems={}
         for id in pairs(cache.ownedItems) do
             local meta=byItem[id]
-            if byToy[id] or (PlayerHasToy and PlayerHasToy(id)) then meta=nil
+            if nonTravelItems[id] or byToy[id] or (PlayerHasToy and PlayerHasToy(id)) then meta=nil
             elseif not meta and itemTravelEffect(id) then meta={}
             elseif not meta and C_Item and C_Item.RequestLoadItemDataByID and not
                 (C_Item.IsItemDataCachedByID and C_Item.IsItemDataCachedByID(id)) then
@@ -276,7 +290,7 @@ function WG:DiscoverTeleports(dirty)
         local previouslyOwned=cache.ownedToys
         cache.ownedToys=scanToys(byToy)
         for id in pairs(previouslyOwned or {}) do
-            if PlayerHasToy and PlayerHasToy(id) then cache.ownedToys[id]=true end
+            if not nonTravelItems[id] and PlayerHasToy and PlayerHasToy(id) then cache.ownedToys[id]=true end
         end
         cache.usableToys={}
         for id in pairs(cache.ownedToys) do
@@ -290,7 +304,7 @@ function WG:DiscoverTeleports(dirty)
     local faction=UnitFactionGroup and UnitFactionGroup("player")
     local function add(kind,id,metadata)
         local key=(kind=="spell" and "s:" or kind=="toy" and "t:" or "i:")..id
-        if added[key] then return end
+        if added[key] or (kind~="spell" and nonTravelItems[id]) then return end
         if metadata and metadata.faction and (faction=="Alliance" or faction=="Horde")
             and metadata.faction~=faction then return end
         local record={}

@@ -2,7 +2,7 @@
 local WG={}
 function WG:PrepareEntries()
     for _,e in ipairs(self.entries) do
-        e.key=e.housing and (e.housingReturn and "housing:return" or "housing:"..e.houseGUID)
+        e.key=e.hearthstoneGroup and "h:hearthstone" or e.housing and (e.housingReturn and "housing:return" or "housing:"..e.houseGUID)
             or (e.spell and "s:"..e.spell or e.toy and "t:"..e.toy or "i:"..e.item)
     end
 end
@@ -190,3 +190,42 @@ canReturn=false
 WG:ScheduleDiscovery("housing")
 assert(not keys()["housing:return"])
 print("Waygate housing discovery tests passed")
+
+-- A card game title is not evidence of travel, even when localized or
+-- present in the use-effect name. Catalogued hearthstones remain available.
+local toyNames={
+    [118427]="Autographed Hearthstone Card",
+    [119211]="Carta de Hearthstone dorada: lord Jaraxxus",
+    [211946]="Hearthstone Game Table",
+    [990001]="Hearthstone Card: Future cosmetic",
+    [990002]="炉石卡牌",
+    [990003]="Piedra de hogar decorativa",
+    [990004]="New Hearthstone appearance",
+    [990005]="Wormhole: Test",
+    [990006]="Hearthstone",
+    [54452]="Ethereal Portal",
+}
+local toyIDs={118427,119211,211946,990001,990002,990003,990004,990005,990006,54452}
+WG.candidates={{toy=54452,home=true},{toy=119211},{item=212924}}
+function PlayerHasToy(id) return toyNames[id]~=nil end
+C_ToyBox.GetNumFilteredToys=function() return #toyIDs end
+C_ToyBox.GetToyFromIndex=function(index) return toyIDs[index] end
+C_ToyBox.GetToyInfo=function(id) return id,toyNames[id] end
+items={212924,990007,990008}
+C_Item.GetItemSpell=function(id)
+    if id==990007 then return "Hearthstone Card" end
+    if id==990008 then return "Return",12345 end
+    if id==990004 then return "Hearthstone",12345 end
+    return toyNames[id]
+end
+WG:DiscoverTeleports()
+got=keys()
+for _,id in ipairs({118427,119211,211946,990001,990002,990003,990006}) do
+    assert(not got["t:"..id],"false positive toy "..id)
+end
+assert(not got["i:212924"] and not got["i:990007"])
+assert(got["t:990004"] and got["t:990005"] and got["i:990008"],"valid new travel effects")
+local group
+for _,e in ipairs(WG.entries) do if e.hearthstoneGroup then group=e end end
+assert(group and #group.variants==1 and group.variants[1].toy==54452,"registered hearthstone still available")
+print("Waygate Hearthstone card exclusion tests passed")
