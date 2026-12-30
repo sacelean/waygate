@@ -1,3 +1,9 @@
+## 0.7.0
+
+- Discover owned houses asynchronously through Blizzard's Housing API, with separate destinations, neighborhood names, plot numbers, favorites and configurable Housing section ordering.
+- Use Blizzard secure teleporthome and returnhome actions, display the shared housing travel cooldown, and offer return only when the game reports it is available.
+- Localize Housing labels across all supported languages and add regression coverage for ownership, return availability and secure row attributes. Live-client verification is still required.
+
 ## 0.6.0
 
 - Correct the six Brawler's Guild ring variants to their faction-specific maps (Bizmo's Brawlpub or Brawl'gar Arena); respect faction restrictions and resolve Garrison Hearthstone and Admiral's Compass to the character's Draenor region. Unknown factions retain variable destinations, and no arrival coordinates are invented.

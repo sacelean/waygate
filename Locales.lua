@@ -1,6 +1,9 @@
 local _, WG = ...
 local translations = {
     enUS = {
+        HOUSING_GROUP = "Housing",
+        HOUSING_PLOT = "Plot %d",
+        HOUSING_RETURN = "Return to previous location",
         SETTINGS = "Waygate settings",
         CURRENT_EXPANSION = "Current expansion",
         PREVIEW_SHOW = "Show destination on map",
@@ -51,6 +54,9 @@ local translations = {
         EQUIP_READY = "Item equipped. Click again when the cooldown ends.",
     },
     esES = {
+        HOUSING_GROUP = "Hogares",
+        HOUSING_PLOT = "Parcela %d",
+        HOUSING_RETURN = "Volver a la ubicación anterior",
         SETTINGS = "Ajustes de Waygate",
         CURRENT_EXPANSION = "Expansión actual",
         PREVIEW_SHOW = "Mostrar destino en el mapa",
@@ -101,6 +107,9 @@ local translations = {
         EQUIP_READY = "Objeto equipado. Vuelve a pulsar cuando termine el tiempo de reutilización.",
     },
     deDE = {
+        HOUSING_GROUP = "Behausungen",
+        HOUSING_PLOT = "Grundstück %d",
+        HOUSING_RETURN = "Zum vorherigen Ort zurückkehren",
         SETTINGS = "Waygate-Einstellungen",
         CURRENT_EXPANSION = "Aktuelle Erweiterung",
         PREVIEW_SHOW = "Ziel auf der Karte anzeigen",
@@ -151,6 +160,9 @@ local translations = {
         EQUIP_READY = "Gegenstand angelegt. Klicke nach Ablauf der Abklingzeit erneut.",
     },
     frFR = {
+        HOUSING_GROUP = "Logements",
+        HOUSING_PLOT = "Parcelle %d",
+        HOUSING_RETURN = "Retour à l’emplacement précédent",
         SETTINGS = "Paramètres de Waygate",
         CURRENT_EXPANSION = "Extension actuelle",
         PREVIEW_SHOW = "Afficher la destination sur la carte",
@@ -201,6 +213,9 @@ local translations = {
         EQUIP_READY = "Objet équipé. Cliquez à nouveau à la fin du temps de recharge.",
     },
     itIT = {
+        HOUSING_GROUP = "Abitazioni",
+        HOUSING_PLOT = "Lotto %d",
+        HOUSING_RETURN = "Torna alla posizione precedente",
         SETTINGS = "Impostazioni di Waygate",
         CURRENT_EXPANSION = "Espansione attuale",
         PREVIEW_SHOW = "Mostra destinazione sulla mappa",
@@ -251,6 +266,9 @@ local translations = {
         EQUIP_READY = "Oggetto equipaggiato. Clicca di nuovo al termine del tempo di recupero.",
     },
     ptBR = {
+        HOUSING_GROUP = "Moradias",
+        HOUSING_PLOT = "Lote %d",
+        HOUSING_RETURN = "Voltar ao local anterior",
         SETTINGS = "Configurações do Waygate",
         CURRENT_EXPANSION = "Expansão atual",
         PREVIEW_SHOW = "Mostrar destino no mapa",
@@ -301,6 +319,9 @@ local translations = {
         EQUIP_READY = "Item equipado. Clique novamente quando o tempo de recarga terminar.",
     },
     ruRU = {
+        HOUSING_GROUP = "Жильё",
+        HOUSING_PLOT = "Участок %d",
+        HOUSING_RETURN = "Вернуться в предыдущее место",
         SETTINGS = "Настройки Waygate",
         CURRENT_EXPANSION = "Текущее дополнение",
         PREVIEW_SHOW = "Показать цель на карте",
@@ -351,6 +372,9 @@ local translations = {
         EQUIP_READY = "Предмет экипирован. Нажмите ещё раз по окончании времени восстановления.",
     },
     koKR = {
+        HOUSING_GROUP = "하우징",
+        HOUSING_PLOT = "부지 %d",
+        HOUSING_RETURN = "이전 위치로 돌아가기",
         SETTINGS = "Waygate 설정",
         CURRENT_EXPANSION = "현재 확장팩",
         PREVIEW_SHOW = "지도에 목적지 표시",
@@ -401,6 +425,9 @@ local translations = {
         EQUIP_READY = "아이템을 착용했습니다. 재사용 대기시간이 끝나면 다시 클릭하세요.",
     },
     zhCN = {
+        HOUSING_GROUP = "住宅",
+        HOUSING_PLOT = "地块 %d",
+        HOUSING_RETURN = "返回之前的位置",
         SETTINGS = "Waygate 设置",
         CURRENT_EXPANSION = "当前资料片",
         PREVIEW_SHOW = "在地图上显示目的地",
@@ -451,6 +478,9 @@ local translations = {
         EQUIP_READY = "物品已装备，冷却结束后再次点击。",
     },
     zhTW = {
+        HOUSING_GROUP = "住宅",
+        HOUSING_PLOT = "地塊 %d",
+        HOUSING_RETURN = "返回先前的位置",
         SETTINGS = "Waygate 設定",
         CURRENT_EXPANSION = "目前資料片",
         PREVIEW_SHOW = "在地圖上顯示目的地",

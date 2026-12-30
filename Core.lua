@@ -28,7 +28,9 @@ local optionalEvents={
     "PLAYER_EQUIPMENT_CHANGED", "LEARNED_SPELL_IN_TAB", "SPELL_TEXT_UPDATE",
     "PLAYER_SPECIALIZATION_CHANGED", "SKILL_LINES_CHANGED",
     "TRADE_SKILL_LIST_UPDATE", "NEW_TOY_ADDED",
-    "ACHIEVEMENT_EARNED", "UPDATE_FACTION", "GET_ITEM_INFO_RECEIVED"
+    "ACHIEVEMENT_EARNED", "UPDATE_FACTION", "GET_ITEM_INFO_RECEIVED",
+    "PLAYER_HOUSE_LIST_UPDATED", "HOUSE_INFO_UPDATED", "HOUSING_SERVICES_AVAILABILITY_UPDATED",
+    "CURRENT_HOUSE_INFO_UPDATED", "CURRENT_HOUSE_INFO_RECIEVED", "ZONE_CHANGED_NEW_AREA"
 }
 TC.event:RegisterEvent("ADDON_LOADED")
 TC.event:RegisterEvent("PLAYER_ENTERING_WORLD")
@@ -66,7 +68,14 @@ TC.event:SetScript("OnEvent",function(_,event,arg,success)
         TC:AttachIntegration()
     end
     -- Only inventory, spells or toys affected by the event need rescanning.
-    if event=="GET_ITEM_INFO_RECEIVED" then
+    if event=="PLAYER_HOUSE_LIST_UPDATED" then
+        if TC.ReceiveHousing then TC:ReceiveHousing(arg) end
+    elseif event=="HOUSE_INFO_UPDATED" or event=="HOUSING_SERVICES_AVAILABILITY_UPDATED" then
+        TC:ScheduleDiscovery()
+    elseif event=="CURRENT_HOUSE_INFO_UPDATED" or event=="CURRENT_HOUSE_INFO_RECIEVED"
+        or event=="ZONE_CHANGED_NEW_AREA" then
+        TC:ScheduleDiscovery("housing")
+    elseif event=="GET_ITEM_INFO_RECEIVED" then
         local id=arg
         if success==false or not id or not ((TC.observedItems and TC.observedItems[id]) or
             (TC.requestedItemNames and TC.requestedItemNames[id])) then return end
@@ -98,6 +107,7 @@ TC.event:SetScript("OnEvent",function(_,event,arg,success)
 end)
 
 function TC:Key(e)
+    if e.housing then return e.housingReturn and "housing:return" or ("housing:"..e.houseGUID) end
     if e.hearthstoneGroup then return "h:hearthstone" end
     return (e.spell and "s:" .. e.spell) or (e.toy and "t:" .. e.toy) or ("i:" .. e.item)
 end
@@ -116,6 +126,10 @@ function TC:MapInfo(id)
     return info
 end
 function TC:Location(e)
+    if e.housing then
+        local group=L.HOUSING_GROUP or "Housing"
+        return "housing",group,e.neighborhoodName and e.neighborhoodName~="" and e.neighborhoodName or group
+    end
     if e.home then return "~", L.OTHER, L.HOME_GROUP end
     if e.continentMap then
         local continent=self:MapInfo(e.continentMap)
@@ -135,6 +149,11 @@ function TC:Location(e)
     return tostring(continent and continent.mapID or "other"), continentName, zoneName
 end
 function TC:Name(e)
+    if e.housing then
+        if e.housingReturn then return L.HOUSING_RETURN or "Return to previous location" end
+        if e.houseName and e.houseName~="" then return e.houseName end
+        return (L.HOUSING_PLOT or "Plot %d"):format(e.plotID)
+    end
     if e.hearthstoneGroup then
         local name=C_Item and C_Item.GetItemInfo and C_Item.GetItemInfo(6948)
         return name or L.HOME
@@ -162,6 +181,9 @@ function TC:Name(e)
     return (e.toy and L.TOY or e.item and L.ITEM or L.SPELL) .. " #" .. (id or e.spell)
 end
 function TC:Icon(e)
+    if e.housing then
+        return C_Spell and C_Spell.GetSpellTexture and C_Spell.GetSpellTexture(1233637) or 134414
+    end
     if e.hearthstoneGroup then
         return C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(6948) or 134414
     end
@@ -187,6 +209,10 @@ local cityRegions={
     [500]=84, [503]=85, -- Bizmo's Brawlpub / Brawl'gar Arena
 }
 function TC:DestinationLabels(e)
+    if e.housing then
+        if e.housingReturn then return self:Name(e),nil end
+        return e.zoneName,self:Name(e)
+    end
     local zone=e.zoneName or L.UNCLASSIFIED
     if e.home or e.hearthstoneGroup then return L.HOME_GROUP,e.displayName or self:Name(e) end
     if e.variable or e.continentMap then return L.VARIABLE,e.displayName or self:Name(e) end
@@ -223,6 +249,13 @@ function TC:PrepareEntries()
     end
 end
 function TC:Cooldown(e)
+    if e.housing then
+        if not e.housingReturn and C_Housing and C_Housing.GetVisitCooldownInfo then
+            local cd=C_Housing.GetVisitCooldownInfo()
+            if cd then return cd.startTime,cd.duration,cd.modRate end
+        end
+        return
+    end
     if e.hearthstoneGroup then
         e=e.activeVariant or (e.variants and e.variants[1])
         if not e then return end

@@ -325,3 +325,30 @@ EXPANSION_NAME11=nil
 W.L.CURRENT_EXPANSION="Current expansion (localized)"
 W:RefreshMapPanel(true)
 assert(sections():find("Current expansion (localized)",1,true))
+
+-- Housing actions use Blizzard secure types and recycled rows clear house attributes.
+local oldMake=W.MakeMapRow
+function W:MakeMapRow(index)
+    local row=oldMake(self,index)
+    row.action.attributes={}
+    row.action.SetAttribute=function(button,key,value) button.attributes[key]=value end
+    return row
+end
+W.mapRows={}
+W.db.favorites={}; W.db.collapsed={}; W.db.collapseAll=nil; W.db.mapSortMode="smart"
+W.mapFavoritesOnly=false
+W.mapSearch.GetText=function() return "" end
+local home={housing=true,houseGUID="house-a",neighborhoodGUID="neighborhood-a",plotID=3,
+    key="housing:house-a",continentKey="housing",continent="Housing",zoneName="Example",
+    displayName="Home",displayZone="Example",displayPlace="Home"}
+W.entries={home}
+W:RefreshMapPanel(true)
+local attrs=W.mapRows[2].action.attributes
+assert(attrs.type=="teleporthome" and attrs["house-guid"]=="house-a" and attrs["house-plot-id"]==3)
+local back={housing=true,housingReturn=true,key="housing:return",continentKey="housing",continent="Housing",
+    zoneName="Housing",displayName="Return",displayZone="Return"}
+W.entries={back}; W:RefreshMapPanel(true)
+assert(attrs.type=="returnhome" and attrs["house-guid"]==nil and attrs["house-plot-id"]==nil)
+W.entries={a}; W:RefreshMapPanel(true)
+assert(attrs.type=="spell" and attrs["house-neighborhood-guid"]==nil)
+print("Waygate housing secure action tests passed")

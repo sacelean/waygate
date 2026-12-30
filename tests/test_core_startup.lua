@@ -41,3 +41,23 @@ assert(type(WorldMapFrame.onShow)=="function","map must be hooked")
 WorldMapFrame.onShow()
 assert(WG.attachCalls==2,"map opening must attach tab even after lazy loading")
 print("Waygate startup tests passed")
+
+-- Core presentation/cooldown for housing entries is separate from Hearthstones.
+local home={housing=true,houseGUID="house-a",neighborhoodGUID="neighborhood-a",plotID=7,neighborhoodName="Example"}
+local back={housing=true,housingReturn=true}
+assert(WG:Key(home)=="housing:house-a" and WG:Key(back)=="housing:return")
+assert(WG:Name(home)=="Plot 7")
+home.houseName="Example house"
+assert(WG:Name(home)=="Example house")
+local section,_,zone=WG:Location(home)
+assert(section=="housing" and zone=="Example")
+C_Housing={GetVisitCooldownInfo=function() return {startTime=100,duration=60,modRate=1} end}
+local start,duration,rate=WG:Cooldown(home)
+assert(start==100 and duration==60 and rate==1)
+assert(WG:Cooldown(back)==nil)
+local received
+WG.ReceiveHousing=function(_,houses) received=houses end
+local payload={home}
+handler(nil,"PLAYER_HOUSE_LIST_UPDATED",payload)
+assert(received==payload,"housing event forwarded")
+print("Waygate housing core tests passed")

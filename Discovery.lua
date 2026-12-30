@@ -161,6 +161,51 @@ local function scanToys(registered)
     return toys
 end
 
+-- Housing ownership is delivered asynchronously by PLAYER_HOUSE_LIST_UPDATED.
+-- Do not infer ownership from a spell ID or persist potentially stale house GUIDs.
+function WG:RequestHousing()
+    if not (C_Housing and C_Housing.GetPlayerOwnedHouses and C_Housing.TeleportHome) then return end
+    if C_Housing.HasHousingExpansionAccess and not C_Housing.HasHousingExpansionAccess() then
+        self.ownedHouses={}
+        return
+    end
+    C_Housing.GetPlayerOwnedHouses()
+end
+
+function WG:ReceiveHousing(houses)
+    if type(houses)~="table" then return end
+    local owned,seen={},{}
+    for _,house in ipairs(houses) do
+        if type(house)=="table" and type(house.houseGUID)=="string" and house.houseGUID~=""
+            and type(house.neighborhoodGUID)=="string" and house.neighborhoodGUID~=""
+            and type(house.plotID)=="number" and house.plotID>0 and not seen[house.houseGUID] then
+            owned[#owned+1]={
+                housing=true, available=true, source="housing",
+                houseGUID=house.houseGUID, neighborhoodGUID=house.neighborhoodGUID,
+                plotID=house.plotID, houseName=house.houseName, neighborhoodName=house.neighborhoodName,
+            }
+            seen[house.houseGUID]=true
+        end
+    end
+    self.ownedHouses=owned
+    self:ScheduleDiscovery("housing")
+end
+
+function WG:AppendHousingEntries(entries)
+    if not (C_Housing and C_Housing.TeleportHome) then return end
+    for _,house in ipairs(self.ownedHouses or {}) do
+        -- Presentation fields must not mutate the cached server response.
+        local entry={}
+        for k,v in pairs(house) do entry[k]=v end
+        entries[#entries+1]=entry
+    end
+    if C_Housing.ReturnAfterVisitingHouse and C_HousingNeighborhood
+        and C_HousingNeighborhood.CanReturnAfterVisitingHouse
+        and C_HousingNeighborhood.CanReturnAfterVisitingHouse() then
+        entries[#entries+1]={housing=true,housingReturn=true,available=true,source="housing"}
+    end
+end
+
 function WG:DiscoverTeleports(dirty)
     if InCombatLockdown() then
         self.discoveryDeferred=true
@@ -296,6 +341,7 @@ function WG:DiscoverTeleports(dirty)
         }
         other[#other+1]=group
     end
+    self:AppendHousingEntries(other)
     local previous=self.entries
     self.entries=other
     self:PrepareEntries()
@@ -307,7 +353,8 @@ function WG:DiscoverTeleports(dirty)
             local parts={e.key or "",e.displayName or "",e.displayIcon or "",
                 e.continentKey or "",e.continent or "",e.zoneName or "",
                 e.displayZone or "",e.displayPlace or "",e.destinationName or "",
-                e.zone or "",e.dungeonMap or "",e.journalInstanceID or "",e.dungeon and "dungeon" or ""}
+                e.zone or "",e.dungeonMap or "",e.journalInstanceID or "",e.dungeon and "dungeon" or "",
+                e.houseGUID or "",e.neighborhoodGUID or "",e.plotID or ""}
             for _,v in ipairs(e.variants or {}) do parts[#parts+1]=v.key end
             result[#result+1]=table.concat(parts,"\31")
         end
@@ -361,6 +408,7 @@ function WG:ScheduleDiscovery(kind)
         if InCombatLockdown() then self.discoveryDeferred=true; return end
         local dirty=self.discoveryDirty
         self.discoveryDirty={}
+        if dirty.all then self:RequestHousing() end
         self:DiscoverTeleports(dirty)
         if self.mapPanel and self.mapPanel:IsShown() then
             self:RefreshMapPanel()

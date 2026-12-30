@@ -2,7 +2,8 @@
 local WG={}
 function WG:PrepareEntries()
     for _,e in ipairs(self.entries) do
-        e.key=(e.spell and "s:"..e.spell or e.toy and "t:"..e.toy or "i:"..e.item)
+        e.key=e.housing and (e.housingReturn and "housing:return" or "housing:"..e.houseGUID)
+            or (e.spell and "s:"..e.spell or e.toy and "t:"..e.toy or "i:"..e.item)
     end
 end
 WG.candidates={
@@ -159,3 +160,33 @@ got=keys()
 assert(got["i:128353"].zone==nil and got["i:128353"].variable)
 assert(got["t:110560"].zone==nil and got["t:110560"].variable)
 print("Waygate faction destination tests passed")
+
+-- Housing does not require learned spells, toys, items or matching faction.
+local requests,canReturn=0,false
+C_Housing={GetPlayerOwnedHouses=function() requests=requests+1 end,
+    TeleportHome=function() error("must only run via secure click") end,
+    ReturnAfterVisitingHouse=function() error("must only run via secure click") end}
+C_HousingNeighborhood={CanReturnAfterVisitingHouse=function() return canReturn end}
+WG:ScheduleDiscovery()
+assert(requests==1 and not keys()["housing:house-a"],"request is asynchronous")
+WG:ReceiveHousing({
+    {houseGUID="house-a",neighborhoodGUID="neighborhood-a",plotID=1,houseName="A"},
+    {houseGUID="house-b",neighborhoodGUID="neighborhood-b",plotID=2,houseName="B"},
+    {houseGUID="house-a",neighborhoodGUID="neighborhood-a",plotID=1},
+    {houseGUID="invalid"},
+})
+assert(keys()["housing:house-a"].plotID==1 and keys()["housing:house-b"].plotID==2)
+assert(#WG.ownedHouses==2 and requests==1,"deduplicate and do not request recursively")
+canReturn=true
+WG:ScheduleDiscovery("housing")
+assert(keys()["housing:return"])
+combat=true
+WG:ReceiveHousing({})
+assert(keys()["housing:house-a"],"defer row mutation in combat")
+combat=false
+WG:ScheduleDiscovery("resume")
+assert(not keys()["housing:house-a"] and keys()["housing:return"])
+canReturn=false
+WG:ScheduleDiscovery("housing")
+assert(not keys()["housing:return"])
+print("Waygate housing discovery tests passed")

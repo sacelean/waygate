@@ -95,12 +95,17 @@ end
 -- combat. Outside combat, hearthstone buttons can choose an owned variant
 -- during PreClick and update the action before Blizzard executes it.
 local function setTeleportAction(button, entry)
-    local actionType=entry.spell and "spell" or entry.toy and "toy" or "item"
+    local actionType=entry.housing and (entry.housingReturn and "returnhome" or "teleporthome")
+        or entry.spell and "spell" or entry.toy and "toy" or "item"
     button:SetAttribute("macrotext",nil)
     button:SetAttribute("type",actionType)
     button:SetAttribute("spell",entry.spell)
     button:SetAttribute("toy",entry.toy)
     button:SetAttribute("item",entry.item and ("item:"..entry.item) or nil)
+    -- Blizzard secure housing actions (12.x). Clear attributes on recycled rows.
+    button:SetAttribute("house-neighborhood-guid",entry.neighborhoodGUID)
+    button:SetAttribute("house-guid",entry.houseGUID)
+    button:SetAttribute("house-plot-id",entry.plotID)
 end
 
 
@@ -420,6 +425,10 @@ function WG:MakeMapRow(index)
             if chosen then setTeleportAction(button,chosen) end
         else
             setTeleportAction(button,entry)
+            if entry.housing then
+                WG:ClearArrivalObservation()
+                return
+            end
             WG:PrepareEquipmentClick(button,entry)
             local actionType=button:GetAttribute("type")
             if actionType and actionType~="macro" then
@@ -473,7 +482,12 @@ function WG:MakeMapRow(index)
         GameTooltip:SetOwner(b, "ANCHOR_LEFT")
         local target=b.entry.hearthstoneGroup and
             (b.entry.activeVariant or b.entry.variants[1]) or b.entry
-        if target.spell then GameTooltip:SetSpellByID(target.spell)
+        if target.housing then
+            GameTooltip:SetText(WG:Name(target))
+            if not target.housingReturn then
+                GameTooltip:AddLine((L.HOUSING_PLOT or "Plot %d"):format(target.plotID),.85,.85,.85,true)
+            end
+        elseif target.spell then GameTooltip:SetSpellByID(target.spell)
         elseif target.toy and GameTooltip.SetToyByItemID then GameTooltip:SetToyByItemID(target.toy)
         else GameTooltip:SetItemByID(target.item or target.toy) end
         if b.entry.hearthstoneGroup then
@@ -563,6 +577,7 @@ local function groupRank(key,faction)
     if id==12 then return faction=="Horde" and 10 or 11 end -- Kalimdor
     if id==13 then return faction=="Horde" and 11 or 10 end -- Eastern Kingdoms
     if id==113 then return 20 end -- Northrend
+    if key=="housing" then return 21 end
     if id==875 or id==876 then
         local preferred=faction=="Horde" and 875 or 876
         return id==preferred and 70 or 71
@@ -726,6 +741,7 @@ function WG:RefreshMapPanel(force)
     for _,continent in ipairs(continents) do
         local ck=continent.key=="favorites" and "section:favorites"
             or continent.key=="current" and "section:expansion:"..expansion
+            or continent.key=="housing" and "section:housing"
             or "c:"..continent.name
         table.insert(rows,{kind="continent",key=ck,text=continent.name})
         if query ~= "" or (not self.db.collapseAll and not self.db.collapsed[ck]) then
