@@ -55,11 +55,11 @@ La integración utiliza las pestañas y el sistema de selección de paneles de B
 
 ## Estado del desarrollo
 
-**Versión: 0.7.3 — lista de ignorados y apariencias de piedra de hogar (beta).**
+**Versión: 0.7.4 — confirmación de restauración del equipo temporal (beta).**
 
 - La detección es dinámica, pero la clasificación geográfica de todos los teletransportes aún no está completa. Los efectos de uso con nombres no reconocibles necesitarán un ID en la base de datos.
 - La compatibilidad con todas las variantes de cliente y las restricciones de combate deben probarse dentro del juego.
-- Las acciones de juguetes usan el tipo seguro `toy`. Los objetos equipables que estén en las bolsas pueden requerir equiparse antes de utilizarlos, según el comportamiento protegido de Blizzard. Al pulsar un destino equipable que está en las bolsas, Waygate guarda la ranura original y equipa el objeto. Muestra su reutilización real sobre el icono y un borde verde cuando está listo para el segundo clic. Al terminar el lanzamiento, intenta restaurar automáticamente el equipo original; si el juego lo impide, conserva la operación pendiente para recuperarla. Los objetos que ya estaban equipados no se sustituyen ni requieren un clic adicional.
+- Las acciones de juguetes usan el tipo seguro `toy`. Los objetos equipables que estén en las bolsas pueden requerir equiparse antes de utilizarlos, según el comportamiento protegido de Blizzard. Al pulsar un destino equipable que está en las bolsas, Waygate guarda la ranura original y equipa el objeto. Muestra su reutilización real sobre el icono y un borde verde cuando está listo para el segundo clic. Al terminar el lanzamiento, intenta restaurar automáticamente el equipo original, espera a que termine la carga del mundo y comprueba la restauración antes de mostrar un aviso; si el juego lo impide, conserva la operación pendiente para recuperarla. Los objetos que ya estaban equipados no se sustituyen ni requieren un clic adicional.
 - Los juguetes descubiertos por inspección de la colección pueden depender de los filtros activos en la caja de juguetes. Los IDs conocidos se comprueban directamente, sin depender de esos filtros; los juguetes descubiertos durante la sesión se conservan mientras sigan perteneciendo al personaje/cuenta. La detección incluye hechizos aprendidos dentro de desplegables del libro y efectos de uso con descripciones reconocibles.
 - Los destinos variables, como la piedra de hogar y los generadores de agujeros de gusano, se muestran en una sección especial o bajo el continente correspondiente, sin inventar una zona fija.
 

@@ -1,3 +1,8 @@
+## 0.7.4
+
+- Fix premature temporary-equipment restoration warnings after teleporting: wait for inventory updates and loading screens, confirm the original item GUID, and avoid repeated swaps during verification. Preserve manual equipment changes and keep genuine failures recoverable.
+- Add regression tests for delayed equipment GUIDs, world transitions and real restoration failures.
+
 ## 0.7.3
 
 - Add a persistent, account-wide ignore list for individual teleports and the shared Hearthstone entry, with a restore menu in the map settings. Favorites and learned locations are retained.
