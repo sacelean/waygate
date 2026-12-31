@@ -2,6 +2,9 @@ local WG={db={},L=setmetatable({},{__index=function(_,k) return k end})}
 local equippedID,equippedGUID,equippedLink
 local bagID,bagGUID,bagLink
 local cursor
+local messages={}
+local realPrint=print
+function print(message) messages[#messages+1]=message end
 local events,timers={},{}
 function CreateFrame() return {RegisterEvent=function() end,SetScript=function(_,_,fn) events.handler=fn end} end
 function UnitGUID() return "player-test" end
@@ -61,13 +64,44 @@ local newer={slot=11,item=10,teleportGUID="travel",restore=true}
 transaction(newer); flush()
 assert(pending()==newer and equippedGUID=="travel","stale restore must not touch newer transaction")
 -- An occupied bag/cursor must not lose the equipped item or clear the transaction.
+local before=#messages
 WG:RestoreTeleportEquipment(newer); flush()
-assert(pending()==newer and equippedGUID=="travel","full bag must preserve pending transaction")
+assert(pending()==newer and equippedGUID=="travel" and #messages==before,"no premature failure")
+for i=1,3 do flush() end
+assert(pending()==newer and newer.warned and #messages==before+1,"full bag must retain pending transaction and warn after verification")
 -- Another copy of the original item is not proof of correct restoration.
 local wrong={slot=11,item=10,teleportGUID="travel",original="item:20",originalGUID="original",restore=true}
 equippedID,equippedGUID,equippedLink=20,"different-copy","item:20"
-transaction(wrong); WG:RestoreTeleportEquipment(wrong); flush()
+transaction(wrong); WG:RestoreTeleportEquipment(wrong); for i=1,4 do flush() end
 assert(equippedGUID=="different-copy" and not pending(),"preserve manual replacement")
+-- Restoration may have succeeded before the equipped item's GUID is available.
+p={slot=11,item=10,teleportGUID="travel",original="item:20",originalGUID="original",restore=true}
+equippedID,equippedGUID,equippedLink=10,"travel","item:10"
+bagID,bagGUID,bagLink=20,"original","item:20"
+transaction(p)
+before=#messages
+WG:RestoreTeleportEquipment(p)
+equippedGUID=nil
+events.handler(nil,"PLAYER_EQUIPMENT_CHANGED",11)
+flush()
+assert(pending()==p and #messages==before and equippedID==20,"missing GUID must not cause a false failure")
+equippedGUID="original"
+flush()
+assert(not pending() and #messages==before and bagGUID=="travel","late GUID confirms restoration without swapping again")
+-- Do not restore or warn while the world is loading.
+p={slot=11,item=10,teleportGUID="travel",original="item:20",originalGUID="original",restore=true,attempted=true}
+equippedID,equippedGUID,equippedLink=10,"travel","item:10"
+bagID,bagGUID,bagLink=20,"original","item:20"
+transaction(p)
+before=#messages
+events.handler(nil,"LOADING_SCREEN_ENABLED")
+events.handler(nil,"PLAYER_ENTERING_WORLD",false,false)
+WG:RestoreTeleportEquipment(p)
+flush()
+assert(pending()==p and equippedID==10 and #messages==before,"wait for world loading")
+events.handler(nil,"LOADING_SCREEN_DISABLED")
+flush()
+assert(not pending() and equippedGUID=="original" and #messages==before,"restore after world loading")
 -- A first click prepares the item without attempting its use. The second
 -- click must wait for the real equipped-item cooldown and a settled swap.
 local button={attributes={}}
@@ -121,4 +155,5 @@ events.handler(nil,"PLAYER_ENTERING_WORLD",true,false)
 flush()
 assert(not pending() and not equippedID,"recover abandoned equipment on login")
 assert(not WG:EquipmentTravelState(entry,0),"green indicator clears")
+print=realPrint
 print("Waygate equipment tests passed")
