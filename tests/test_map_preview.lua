@@ -101,6 +101,33 @@ WG.Name=function() return "Wormhole" end
 -- Core uses the existing locale table (empty in the original mock).
 check({toy=1,variable=true,zoneName="Other Zone"},WG.L.VARIABLE,"Wormhole")
 WG.Name=saved
+-- Midnight portal names are resolved by instance/map IDs even when the
+-- spell descriptions are generic, not loaded, or in a different locale.
+local murder,vale=keys["s:1286809"],keys["s:1286801"]
+assert(murder.zone==2393 and murder.dungeonMap==2433 and murder.dungeonInstance==2813)
+assert(vale.zone==2413 and vale.dungeonMap==2500 and vale.dungeonInstance==2859)
+names[2395]="Bosque Canción Eterna"; names[2393]="Ciudad de Lunargenta"
+names[2413]="Harandar"; names[2433]="El Frontal de la Muerte"; names[2500]="El Valle Cegador"
+murder.zoneName=names[2393]; vale.zoneName=names[2413]
+C_Spell.GetSpellDescription=function() return nil end
+check(murder,"Bosque Canción Eterna","El Frontal de la Muerte")
+check(vale,"Harandar","El Valle Cegador")
+-- The native journal name takes priority over an interior map/floor name.
+C_EncounterJournal.GetInstanceForGameMap=function(id) return ({[2813]=1001,[2859]=1002})[id] end
+EJ_GetInstanceInfo=function(id) return ({[1001]="Murder Row",[1002]="The Blinding Vale"})[id] end
+names[2433]="Interior"; names[2500]="Floor"
+check(murder,"Bosque Canción Eterna","Murder Row")
+check(vale,"Harandar","The Blinding Vale")
+-- Journal matching does not rely on the spell text when the ID is known.
+WG.journalEntrancesCache=nil
+C_EncounterJournal.GetDungeonEntrancesForMap=function() return {
+    {name="Unrelated",journalInstanceID=999,position=pos(.1,.2)},
+    {name="Murder Row",journalInstanceID=1001,position=pos(.5,.6)},
+} end
+assert(WG:MatchDungeonEntrance(murder).journalInstanceID==1001)
+EJ_GetInstanceInfo=nil
+C_EncounterJournal.GetInstanceForGameMap=nil
+WG.journalEntrancesCache=nil
 print("Waygate two-line label tests passed")
 
 -- Native pin lifecycle, including map redraw, another zone and no coordinates.
