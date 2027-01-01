@@ -218,6 +218,24 @@ function WG:ArrivalStore(create)
     end
     return self.db.arrivals[guid]
 end
+-- Resolve the official localized instance name by stable IDs. Do not
+-- depend on a spell's translated description or a journal being open.
+function WG:DungeonJournalID(e)
+    if e.journalInstanceID then return e.journalInstanceID end
+    if e.dungeonInstance and C_EncounterJournal and C_EncounterJournal.GetInstanceForGameMap then
+        local ok,id=pcall(C_EncounterJournal.GetInstanceForGameMap,e.dungeonInstance)
+        if ok and type(id)=="number" and id>0 then return id end
+    end
+end
+function WG:DungeonDestinationName(e)
+    local id=self:DungeonJournalID(e)
+    if id and EJ_GetInstanceInfo then
+        local ok,name=pcall(EJ_GetInstanceInfo,id)
+        if ok and type(name)=="string" and name~="" then return name end
+    end
+    local info=e.dungeonMap and self:MapInfo(e.dungeonMap)
+    return info and info.name
+end
 -- Match an explicit journal ID, a dungeon map, or the localized dungeon
 -- name in the spell description. Never select an entrance by zone alone.
 function WG:MatchDungeonEntrance(e)
@@ -233,15 +251,16 @@ function WG:MatchDungeonEntrance(e)
         if #entrances>0 then self.journalEntrancesCache[e.zone]=entrances end
     end
     local desc=e.spell and C_Spell and C_Spell.GetSpellDescription and C_Spell.GetSpellDescription(e.spell)
-    local dungeon=e.dungeonMap and self:MapInfo(e.dungeonMap)
+    local journalID=self:DungeonJournalID(e)
+    local dungeonName=self:DungeonDestinationName(e)
     local match
     for _,p in ipairs(entrances) do
         local name=p.name
         local matches
-        if e.journalInstanceID then
-            matches=p.journalInstanceID==e.journalInstanceID
-        elseif dungeon and dungeon.name then
-            matches=name==dungeon.name
+        if journalID then
+            matches=p.journalInstanceID==journalID
+        elseif dungeonName then
+            matches=name==dungeonName
         elseif ordinary(desc) and type(desc)=="string" and type(name)=="string" and name~="" then
             matches=desc:find(name,1,true)~=nil
         end
