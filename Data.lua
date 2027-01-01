@@ -41,7 +41,8 @@ TC.entries = {
     { item=65360, zone=84, faction="Alliance" },
     { item=95050, zone=503, faction="Horde" }, -- Brawler's Guild: https://www.wowhead.com/item=95050
     { item=95051, zone=500, faction="Alliance" }, -- Brawler's Guild: https://www.wowhead.com/item=95051
-    { item=103678, zone=554 },
+    { item=103678, zone=554 }, -- Time-Lost Artifact (Retail trinket)
+    { item=219222, zone=554 }, -- Time-Lost Artifact (Pandaria Remix, non-equipable)
     { item=118662, zone=525, faction="Horde" },
     { item=118663, zone=539, faction="Alliance" },
     { item=118907, zone=500, faction="Alliance" }, -- Brawler's Guild: https://www.wowhead.com/item=118907
