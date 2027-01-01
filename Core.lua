@@ -25,6 +25,8 @@ TC.event = CreateFrame("Frame")
 -- An unsupported event must not abort loading the entire addon.
 local optionalEvents={
     "SPELLS_CHANGED", "BAG_UPDATE_DELAYED", "TOYS_UPDATED",
+    "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "PLAYERBANKSLOTS_CHANGED",
+    "PLAYER_ACCOUNT_BANK_TAB_SLOTS_CHANGED", "MAIL_SHOW", "MAIL_INBOX_UPDATE", "MAIL_CLOSED",
     "PLAYER_EQUIPMENT_CHANGED", "LEARNED_SPELL_IN_TAB", "SPELL_TEXT_UPDATE",
     "PLAYER_SPECIALIZATION_CHANGED", "SKILL_LINES_CHANGED",
     "TRADE_SKILL_LIST_UPDATE", "NEW_TOY_ADDED",
@@ -86,6 +88,9 @@ TC.event:SetScript("OnEvent",function(_,event,arg,success)
         if TC.itemInfoSeen[id] then return end
         TC.itemInfoSeen[id]=true
         TC:ScheduleDiscovery("items")
+    elseif event=="BANKFRAME_OPENED" or event=="BANKFRAME_CLOSED" or event=="PLAYERBANKSLOTS_CHANGED"
+        or event=="PLAYER_ACCOUNT_BANK_TAB_SLOTS_CHANGED" or event=="MAIL_SHOW" or event=="MAIL_INBOX_UPDATE" or event=="MAIL_CLOSED" then
+        TC:ScheduleDiscovery("inventory")
     elseif event=="BAG_UPDATE_DELAYED" or event=="PLAYER_EQUIPMENT_CHANGED" then
         TC:ScheduleDiscovery("items")
     elseif event=="TOYS_UPDATED" or event=="NEW_TOY_ADDED" then
