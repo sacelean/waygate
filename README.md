@@ -31,6 +31,12 @@ En el menú contextual de un destino (clic derecho, o Mayús + clic derecho si a
 
 En **Apariencias de piedra de hogar**, disponible desde el engranaje y el menú contextual de la piedra de hogar agrupada, marca únicamente las variantes que quieras usar. La selección aleatoria utiliza solo las variantes habilitadas; si desactivas todas, desaparece la fila hasta que habilites alguna. Los ajustes se guardan por identificador y se comparten entre personajes. No modifican la colección de Blizzard.
 
+## Teletransportes ausentes
+
+Waygate recuerda por personaje los objetos de teletransporte detectados en bolsas y equipo. Si desaparecen, conserva su fila en gris sin acción de uso; los favoritos y la previsualización siguen disponibles. En el engranaje, **Seguimiento de teletransportes** permite desactivar el historial, ocultar los ausentes, desactivar Syndicator o mostrar objetos de otros personajes (desactivado por defecto). El menú contextual permite olvidar objetos de ubicación desconocida. Los objetos que vuelvan a las bolsas se detectan automáticamente.
+
+Si Syndicator está instalado, se consulta su API pública para los identificadores registrados o recordados. Se indican banco personal, banco de banda guerrera, correo u otro personaje según sus últimos datos; no se garantiza la ubicación actual ni la posibilidad de transferir el objeto. Sin Syndicator no se distingue el banco de una venta o eliminación. Los objetos de piedra de hogar agrupados siguen limitados a variantes utilizables. No se escanea el banco ni se duplica su contenido.
+
 ## Organización del catálogo
 
 La pestaña prioriza los favoritos en una sección propia (sin duplicarlos), después los destinos de la expansión actual y los continentes clásicos según la facción del personaje: Kalimdor primero para la Horda y Reinos del Este primero para la Alianza, seguidos de Rasganorte. Las demás regiones se ordenan principalmente de las expansiones más recientes a las más antiguas; los destinos sin clasificar quedan al final. El orden usa identificadores de mapa, no los nombres traducidos. Los mapas de expansiones futuras deberán incorporarse a la tabla de clasificación.
@@ -55,7 +61,7 @@ La integración utiliza las pestañas y el sistema de selección de paneles de B
 
 ## Estado del desarrollo
 
-**Versión: 0.7.4 — confirmación de restauración del equipo temporal (beta).**
+**Versión: 0.8.0 — seguimiento de teletransportes ausentes (beta).**
 
 - La detección es dinámica, pero la clasificación geográfica de todos los teletransportes aún no está completa. Los efectos de uso con nombres no reconocibles necesitarán un ID en la base de datos.
 - La compatibilidad con todas las variantes de cliente y las restricciones de combate deben probarse dentro del juego.
