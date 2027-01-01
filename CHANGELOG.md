@@ -1,3 +1,9 @@
+## 0.8.1
+
+- Compact the map header: move Favorites-only and manual Refresh into the settings gear, keep the return arrow next to search, and show preview precision in tooltips instead of a persistent label.
+- Resolve Murder Row and The Blinding Vale dungeon names from native localized journal/map IDs rather than relying on spell descriptions. Preserve outdoor destination maps and existing approximate entrance coordinates.
+- Add regression tests for localized dungeon labels and explicit journal matching.
+
 ## 0.8.0
 
 - Remember previously detected teleport items per character and show absent items in gray, preserving map previews and favorites while disabling teleport actions.
