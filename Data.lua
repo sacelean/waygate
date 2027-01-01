@@ -205,10 +205,10 @@ TC.entries = {
     { spell=1254572, zone=2424, dungeon=true },
     { spell=1259190, zone=2393 },
     { spell=1259194, zone=2393 },
-    { spell=1286801, zone=2413, dungeon=true },
+    { spell=1286801, zone=2413, dungeon=true, dungeonMap=2500, dungeonInstance=2859 }, -- The Blinding Vale
     { spell=1286804, zone=2405, dungeon=true },
     { spell=1286807, zone=2437, dungeon=true },
-    { spell=1286809, zone=2393, dungeon=true },
+    { spell=1286809, zone=2393, dungeon=true, dungeonMap=2433, dungeonInstance=2813 },
     { spell=1286812, zone=2509, dungeon=true },
     { spell=1286828, zone=864, dungeon=true },
     { spell=1286831, zone=862, dungeon=true },
