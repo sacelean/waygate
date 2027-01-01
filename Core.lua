@@ -224,8 +224,9 @@ function TC:DestinationLabels(e)
     if e.home or e.hearthstoneGroup then return L.HOME_GROUP,e.displayName or self:Name(e) end
     if e.variable or e.continentMap then return L.VARIABLE,e.displayName or self:Name(e) end
     if not e.zone then return L.UNCLASSIFIED,e.displayName or self:Name(e) end
+    local place=self.DungeonDestinationName and self:DungeonDestinationName(e)
     local dungeon=e.dungeonMap and self:MapInfo(e.dungeonMap)
-    local place=dungeon and dungeon.name
+    place=place or (dungeon and dungeon.name)
     if not place and e.dungeon then
         if self.MatchDungeonEntrance then
             local entrance=self:MatchDungeonEntrance(e)
