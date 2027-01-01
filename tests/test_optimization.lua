@@ -382,3 +382,23 @@ assert(not appearanceMenu.children[1].selected())
 appearanceMenu.children[1].click()
 assert(appearanceMenu.children[1].selected())
 print("Waygate ignore menu tests passed")
+
+-- An absent row remains visible and supports map preview, but never arms an
+-- item action (including when recycling a previously available row).
+function W:IsAvailable(v) return v.available~=false end
+function W:AbsentTeleportLabel() return "Item absent" end
+function W:IsTeleportEquipment() return false end
+W.db.ignored={}; W.db.favorites={}; W.db.collapsed={}; W.db.mapSortMode="smart"
+W.entries={{item=103678,key="i:103678",zone=554,continentKey="424",continent="Pandaria",
+    zoneName="Timeless Isle",displayZone="Timeless Isle",displayName="Artifact",available=true}}
+W:RefreshMapPanel(true)
+local absentRow=W.mapRows[2]
+assert(absentRow.action.attributes.type=="item")
+W.entries[1].available=false; W.entries[1].inventoryState="absent"
+W:RefreshMapPanel(true)
+assert(absentRow.action.shown and absentRow.action.attributes.type==nil and absentRow.action.attributes.item==nil)
+assert(absentRow.place.shown and absentRow.place.value:find("Item",1,true))
+W.entries[1].available=true; W.entries[1].inventoryState=nil
+W:RefreshMapPanel(true)
+assert(absentRow.action.attributes.type=="item")
+print("Waygate absent row secure action tests passed")

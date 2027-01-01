@@ -332,7 +332,7 @@ function WG:DiscoverTeleports(dirty)
     local known=cache.known
     local entries,added={},{}
     local faction=UnitFactionGroup and UnitFactionGroup("player")
-    local function add(kind,id,metadata)
+    local function add(kind,id,metadata,state,owner)
         local key=(kind=="spell" and "s:" or kind=="toy" and "t:" or "i:")..id
         if added[key] or (kind~="spell" and nonTravelItems[id]) then return end
         if metadata and metadata.faction and (faction=="Alliance" or faction=="Horde")
@@ -347,7 +347,9 @@ function WG:DiscoverTeleports(dirty)
         end
         record[kind]=id
         record.key=key
-        record.available=true
+        record.available=not state
+        record.inventoryState=state
+        record.inventoryOwner=owner
         record.source=kind
         entries[#entries+1]=record
         added[key]=true
@@ -361,6 +363,20 @@ function WG:DiscoverTeleports(dirty)
         if record and cache.dungeons[id] then record.dungeon=true end
     end
     for id,meta in pairs(cache.travelItems) do add("item",id,meta) end
+    if self.RememberTeleportItems and (dirty.all or dirty.items or dirty.inventory) then
+        self:RememberTeleportItems(cache.travelItems)
+    end
+    if self.AbsentTeleportItems then
+        if dirty.all or dirty.items or dirty.inventory or dirty.toys or not cache.absentItems then
+            cache.absentItems=self:AbsentTeleportItems(byItem,cache.ownedItems,function(id)
+                return type(id)=="number" and not nonTravelItems[id] and not byToy[id]
+                    and not (PlayerHasToy and PlayerHasToy(id))
+            end)
+        end
+        for id,info in pairs(cache.absentItems) do
+            add("item",id,info.metadata,info.state,info.owner)
+        end
+    end
     for id in pairs(cache.usableToys) do add("toy",id,byToy[id]) end
 
     -- Different hearthstone animations share the same home destination.
@@ -410,7 +426,8 @@ function WG:DiscoverTeleports(dirty)
                 e.continentKey or "",e.continent or "",e.zoneName or "",
                 e.displayZone or "",e.displayPlace or "",e.destinationName or "",
                 e.zone or "",e.dungeonMap or "",e.journalInstanceID or "",e.dungeon and "dungeon" or "",
-                e.houseGUID or "",e.neighborhoodGUID or "",e.plotID or ""}
+                e.houseGUID or "",e.neighborhoodGUID or "",e.plotID or "",
+                e.available and "available" or "unavailable",e.inventoryState or "",e.inventoryOwner or ""}
             for _,v in ipairs(e.variants or {}) do parts[#parts+1]=v.key end
             result[#result+1]=table.concat(parts,"\31")
         end

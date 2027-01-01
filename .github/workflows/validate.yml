@@ -24,7 +24,9 @@ jobs:
       - name: Validate destination preview and report coverage
         run: lua tests/test_map_preview.lua
       - name: Test character discovery
-        run: lua tests/test_discovery.lua
+        run: |
+          lua tests/test_discovery.lua
+          lua tests/test_inventory.lua
       - name: Test map-tab initialization
         run: lua tests/test_core_startup.lua
       - name: Test grouped hearthstones and random selection

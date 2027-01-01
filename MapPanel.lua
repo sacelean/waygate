@@ -121,6 +121,10 @@ function WG:OpenTeleportMenu(button)
         preview:SetEnabled(WG:FixedDestination(entry) and true or false)
         if entry.hearthstoneGroup then
             WG:BuildHearthstoneAppearanceMenu(root:CreateButton(L.HOME_APPEARANCES))
+            if WG.BuildInventoryMenu then WG:BuildInventoryMenu(root:CreateButton(L.INVENTORY_SETTINGS)) end
+        end
+        if entry.inventoryState=="absent" and WG.ForgetTeleportItem then
+            root:CreateButton(L.INVENTORY_FORGET,function() WG:ForgetTeleportItem(entry.item) end)
         end
         local hide=root:CreateButton(L.IGNORE_ADD,function()
             WG:SetIgnored(entry,true)
@@ -154,10 +158,10 @@ local function setTeleportAction(button, entry)
     local actionType=entry.housing and (entry.housingReturn and "returnhome" or "teleporthome")
         or entry.spell and "spell" or entry.toy and "toy" or "item"
     button:SetAttribute("macrotext",nil)
-    button:SetAttribute("type",actionType)
+    button:SetAttribute("type",not entry.inventoryState and actionType or nil)
     button:SetAttribute("spell",entry.spell)
     button:SetAttribute("toy",entry.toy)
-    button:SetAttribute("item",entry.item and ("item:"..entry.item) or nil)
+    button:SetAttribute("item",not entry.inventoryState and entry.item and ("item:"..entry.item) or nil)
     -- Blizzard secure housing actions (12.x). Clear attributes on recycled rows.
     button:SetAttribute("house-neighborhood-guid",entry.neighborhoodGUID)
     button:SetAttribute("house-guid",entry.houseGUID)
@@ -478,6 +482,11 @@ function WG:MakeMapRow(index)
     action:SetScript("PreClick",function(button)
         local entry=button.entry
         if not entry or InCombatLockdown() then return end
+        if entry.inventoryState then
+            button:SetAttribute("type",nil)
+            WG:ClearArrivalObservation()
+            return
+        end
         if entry.hearthstoneGroup then
             local chosen=WG:ChooseHearthstoneVariant(entry,true)
             if chosen then setTeleportAction(button,chosen)
@@ -559,13 +568,18 @@ function WG:MakeMapRow(index)
             GameTooltip:AddLine(b.fullZone,1,.85,.25,true)
         end
         if b.fullPlace then GameTooltip:AddLine(b.fullPlace,.85,.85,.85,true) end
-        if b.entry.item and WG:IsTeleportEquipment(b.entry.item) then
+        if b.entry.item and not b.entry.inventoryState and WG:IsTeleportEquipment(b.entry.item) then
             GameTooltip:AddLine(L.EQUIP_TIP,0.7,0.7,0.7,true)
         end
         if WG.db.previewDirectRight==true and WG:FixedDestination(b.entry) then
             GameTooltip:AddLine(L.PREVIEW_RIGHT_HINT,.7,.7,.7,true)
         end
-        if not WG:IsAvailable(b.entry) then GameTooltip:AddLine(L.UNAVAILABLE, 1, 0.4, 0.4) end
+        if b.entry.inventoryState then
+            GameTooltip:AddLine(WG:AbsentTeleportLabel(b.entry),1,.8,.25,true)
+            if b.entry.inventoryOwner then GameTooltip:AddLine(b.entry.inventoryOwner,.85,.85,.85,true) end
+            if b.entry.inventoryState~="absent" then GameTooltip:AddLine(L.INVENTORY_CACHED,.7,.7,.7,true) end
+            GameTooltip:AddLine(L.INVENTORY_TIP,.7,.7,.7,true)
+        elseif not WG:IsAvailable(b.entry) then GameTooltip:AddLine(L.UNAVAILABLE, 1, 0.4, 0.4) end
         GameTooltip:Show()
     end)
     action:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -678,7 +692,7 @@ function WG:GetMapSections(query,favoritesOnly,faction,expansion)
     for _, entry in ipairs(self.entries or {}) do
         local available = self:IsAvailable(entry)
         local matching = query == "" or contains(entry.displayName,query) or contains(entry.destinationName,query) or contains(entry.displayZone,query) or contains(entry.zoneName,query) or contains(entry.continent,query)
-        if matching and available and (not favoritesOnly or self.db.favorites[entry.key]) then
+        if matching and (available or entry.inventoryState) and (not favoritesOnly or self.db.favorites[entry.key]) then
             -- A favorite is promoted, not duplicated: it returns to its
             -- normal geographical group immediately when unfavorited.
             local key,name=tostring(entry.continentKey),entry.continent
@@ -851,13 +865,20 @@ function WG:RefreshMapPanel(force)
             w.image:SetTexture(e.displayIcon or self:Icon(e))
             w.cooling=nil
             w.cooldownStart,w.cooldownDuration,w.cooldownRate=nil,nil,nil
-            local hasPlace=e.displayPlace~=nil and e.displayPlace~=""
+            local placeText=e.inventoryState and self:AbsentTeleportLabel(e) or e.displayPlace
+            local hasPlace=placeText~=nil and placeText~=""
             positionLabels(w,hasPlace)
             local labelWidth=math.max(1,cellWidth-TEXT_LEFT-TEXT_RIGHT)
             w.action.fullZone=fitLabel(w.text,e.displayZone or e.zoneName,labelWidth)
-            w.action.fullPlace=fitLabel(w.place,e.displayPlace,labelWidth)
-            w.text:SetTextColor(1,.85,.25)
-            w.place:SetTextColor(.85,.85,.85)
+            w.action.fullPlace=fitLabel(w.place,placeText,labelWidth)
+            if e.inventoryState then
+                w.action.fullPlace=e.displayPlace
+                w.text:SetTextColor(.65,.65,.65)
+                w.place:SetTextColor(.65,.65,.65)
+            else
+                w.text:SetTextColor(1,.85,.25)
+                w.place:SetTextColor(.85,.85,.85)
+            end
             w.action:Show()
             column=column+1
             if column==2 then y=y+rowHeight; column=0 end
@@ -906,10 +927,11 @@ function WG:UpdateMapCooldowns()
     for _,row in ipairs(self.mapRows or {}) do
         if row.action:IsShown() and row.action.entry then
             local e=row.action.entry
-            local start,duration,rate=self:Cooldown(e)
+            local start,duration,rate
+            if not e.inventoryState then start,duration,rate=self:Cooldown(e) end
             local remaining=self:RemainingFromCooldown(start,duration,rate)
             local cooling=remaining~=nil and remaining>0
-            local state=self.EquipmentTravelState and self:EquipmentTravelState(e,remaining)
+            local state=not e.inventoryState and self.EquipmentTravelState and self:EquipmentTravelState(e,remaining) or nil
             if row.equipmentState~=state then
                 if row.readyBorder then row.readyBorder:SetShown(state=="ready") end
                 if row.equipmentCountdown then
@@ -927,8 +949,12 @@ function WG:UpdateMapCooldowns()
                 end
             end
             -- Don't compare secret values or reset Blizzard's countdown every tick.
+            local desaturated=cooling or e.inventoryState~=nil
+            if row.desaturated~=desaturated then
+                row.image:SetDesaturated(desaturated)
+                row.desaturated=desaturated
+            end
             if row.cooling~=cooling then
-                row.image:SetDesaturated(cooling)
                 if not cooling then row.cd:Clear() end
                 row.cooling=cooling
             end

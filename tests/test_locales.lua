@@ -23,7 +23,7 @@ for _,locale in ipairs({"enUS","enGB","esES","esMX","deDE","frFR","itIT","ptBR",
     end
     for key in pairs(L) do assert(rawget(english,key),locale.." extra "..key) end
 end
-for _,file in ipairs({"Core.lua","MapPanel.lua","MapPreview.lua","Equipment.lua","Discovery.lua","Data.lua"}) do
+for _,file in ipairs({"Core.lua","MapPanel.lua","MapPreview.lua","Equipment.lua","Discovery.lua","Data.lua","Inventory.lua"}) do
     local handle=assert(io.open(file,"r"))
     local source=handle:read("*a")
     handle:close()
