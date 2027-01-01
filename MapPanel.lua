@@ -8,17 +8,6 @@ local function label(parent, template, title)
     return f
 end
 
-local function smallButton(parent, title, width, onClick)
-    local b = CreateFrame("Button", nil, parent)
-    b:SetSize(width, 22)
-    local caption = b:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
-    caption:SetPoint("CENTER")
-    caption:SetText(title)
-    b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
-    b:SetScript("OnClick", onClick)
-    return b,caption
-end
-
 local function contains(source, query)
     return tostring(source or ""):lower():find(query, 1, true) ~= nil
 end
@@ -235,7 +224,7 @@ function WG:InitializeMapPanel()
     title:SetPoint("BOTTOM",border,"TOP",-1,3)
     local search=CreateFrame("EditBox",nil,panel,"SearchBoxTemplate")
     search:SetPoint("TOPLEFT",14,-17)
-    search:SetPoint("TOPRIGHT",-16,-17)
+    search:SetPoint("TOPRIGHT",-38,-17)
     search:SetHeight(22)
     search:SetAutoFocus(false)
     search:SetScript("OnTextChanged",function(box,user)
@@ -244,39 +233,10 @@ function WG:InitializeMapPanel()
     end)
     search:SetScript("OnEscapePressed",function(box) box:ClearFocus() end)
     self.mapSearch=search
-    local star=CreateFrame("CheckButton",nil,panel,"UICheckButtonTemplate")
-    star:SetSize(24,24)
-    star:SetPoint("TOPLEFT",12,-48)
-    local starText=label(star,"GameFontNormalSmall",L.FAVORITES)
-    starText:SetPoint("LEFT",star,"RIGHT",3,0)
-    -- Limit the clickable label to its actual width, so it does not
-    -- intercept the nearby return arrow or preview status.
-    star:SetHitRectInsets(0,-math.ceil(starText:GetStringWidth()+4),0,0)
-    star:SetChecked(self.mapFavoritesOnly and true or false)
-    star:SetScript("OnClick",function(button)
-        WG.mapFavoritesOnly=button:GetChecked() and true or false
-        WG:RefreshMapPanel()
-    end)
-    self.mapFavoritesButton=star
-    local refresh,refreshText=smallButton(panel,L.REFRESH,112,function()
-        WG.requestedItemNames={}
-        WG.itemInfoSeen={}
-        WG.mapInfoCache=nil
-        WG.journalEntrancesCache=nil
-        WG:ScheduleDiscovery()
-    end)
-    refresh:SetWidth(math.ceil(refreshText:GetStringWidth()+12))
-    refresh:SetPoint("RIGHT",panel,"TOPRIGHT",-10,-60)
-    refresh:SetScript("OnEnter",function(self)
-        GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
-        GameTooltip:SetText(L.REFRESH_TIP)
-        GameTooltip:Show()
-    end)
-    refresh:SetScript("OnLeave",function() GameTooltip:Hide() end)
     -- Compact native undo arrow, shown only while a preview can be undone.
     local back=CreateFrame("Button",nil,panel)
     back:SetSize(18,18)
-    back:SetPoint("LEFT",starText,"RIGHT",6,0)
+    back:SetPoint("LEFT",search,"RIGHT",5,0)
     local backIcon=back:CreateTexture(nil,"ARTWORK")
     backIcon:SetAllPoints()
     backIcon:SetAtlas("common-icon-undo")
@@ -290,6 +250,9 @@ function WG:InitializeMapPanel()
     back:SetScript("OnEnter",function(b)
         GameTooltip:SetOwner(b,"ANCHOR_RIGHT")
         GameTooltip:SetText(L.PREVIEW_BACK)
+        if WG.previewDestination then
+            GameTooltip:AddLine(WG:PreviewPrecision(WG.previewDestination),.85,.85,.85,true)
+        end
         GameTooltip:Show()
     end)
     back:SetScript("OnLeave",function() GameTooltip:Hide() end)
@@ -302,6 +265,20 @@ function WG:InitializeMapPanel()
     options:SetupMenu(function(_,root)
             if InCombatLockdown() then return end
             root:SetTag("MENU_WAYGATE_SETTINGS")
+            root:CreateCheckbox(L.FAVORITES,function() return WG.mapFavoritesOnly==true end,function()
+                if InCombatLockdown() then return end
+                WG.mapFavoritesOnly=not WG.mapFavoritesOnly
+                WG:RefreshMapPanel()
+            end)
+            root:CreateButton(L.REFRESH,function()
+                if InCombatLockdown() then return end
+                WG.requestedItemNames={}
+                WG.itemInfoSeen={}
+                WG.mapInfoCache=nil
+                WG.journalEntrancesCache=nil
+                WG:ScheduleDiscovery()
+            end)
+            root:CreateDivider()
             WG:BuildMapOrderMenu(root:CreateButton(L.SORT_SECTIONS))
             WG:BuildIgnoreMenu(root:CreateButton(L.IGNORE_LIST))
             WG:BuildHearthstoneAppearanceMenu(root:CreateButton(L.HOME_APPEARANCES))
@@ -339,33 +316,13 @@ function WG:InitializeMapPanel()
         GameTooltip:SetOwner(b,"ANCHOR_RIGHT"); GameTooltip:SetText(L.SETTINGS); GameTooltip:Show()
     end)
     options:SetScript("OnLeave",function() GameTooltip:Hide() end)
-    local status=label(panel,"GameFontHighlightSmall")
-    status:SetPoint("LEFT",back,"RIGHT",3,0)
-    status:SetPoint("RIGHT",refresh,"LEFT",-3,0)
-    status:SetJustifyH("CENTER")
-    status:SetWordWrap(false)
-    -- The complete localized precision label remains accessible even if
-    -- a long translation is truncated in the compact sidebar.
-    local statusHit=CreateFrame("Frame",nil,panel)
-    statusHit:SetAllPoints(status)
-    statusHit:EnableMouseMotion(true)
-    statusHit:SetScript("OnEnter",function(frame)
-        if not WG.previewDestination then return end
-        GameTooltip:SetOwner(frame,"ANCHOR_RIGHT")
-        GameTooltip:SetText(WG:PreviewPrecision(WG.previewDestination))
-        GameTooltip:Show()
-    end)
-    statusHit:SetScript("OnLeave",function(frame)
-        if GameTooltip:IsOwned(frame) then GameTooltip:Hide() end
-    end)
-    self.previewStatus=status
     self:AttachPreviewMap(map)
     -- The same native ScrollFrameTemplate used by MapLegendFrame.xml.
     local scroll=CreateFrame("ScrollFrame","WaygateWorldMapScroll",panel,"ScrollFrameTemplate")
     scroll.scrollBarX=8
     scroll.scrollBarTopY=2
     scroll.scrollBarBottomY=-4
-    scroll:SetPoint("TOPLEFT",10,-82)
+    scroll:SetPoint("TOPLEFT",10,-46)
     -- Occupy the panel's full inner width; the native scrollbar sits to
     -- the RIGHT of the scroll viewport, in the 22px gap Blizzard reserves
     -- outside the ornamented quest-log border.
