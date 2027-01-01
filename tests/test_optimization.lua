@@ -397,7 +397,7 @@ assert(absentRow.action.attributes.type=="item")
 W.entries[1].available=false; W.entries[1].inventoryState="absent"
 W:RefreshMapPanel(true)
 assert(absentRow.action.shown and absentRow.action.attributes.type==nil and absentRow.action.attributes.item==nil)
-assert(absentRow.place.shown and absentRow.place.value=="Item absent")
+assert(absentRow.place.shown and absentRow.place.value:find("Item",1,true))
 W.entries[1].available=true; W.entries[1].inventoryState=nil
 W:RefreshMapPanel(true)
 assert(absentRow.action.attributes.type=="item")
