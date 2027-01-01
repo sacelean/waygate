@@ -1,3 +1,9 @@
+## 0.8.0
+
+- Remember previously detected teleport items per character and show absent items in gray, preserving map previews and favorites while disabling teleport actions.
+- Optional Syndicator integration reports cached personal bank, warband bank, mail and (opt-in) other characters for catalogued or remembered item IDs. Live inventory takes precedence.
+- Add tracking options and forget action for unknown-location absent items; keep shared Hearthstone appearances limited to usable variants.
+
 ## 0.7.4
 
 - Fix premature temporary-equipment restoration warnings after teleporting: wait for inventory updates and loading screens, confirm the original item GUID, and avoid repeated swaps during verification. Preserve manual equipment changes and keep genuine failures recoverable.
