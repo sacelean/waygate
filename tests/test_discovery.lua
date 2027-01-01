@@ -229,3 +229,31 @@ local group
 for _,e in ipairs(WG.entries) do if e.hearthstoneGroup then group=e end end
 assert(group and #group.variants==1 and group.variants[1].toy==54452,"registered hearthstone still available")
 print("Waygate Hearthstone card exclusion tests passed")
+
+-- Both Time-Lost Artifact variants travel to Timeless Isle. Their effect
+-- name need not match a teleport prefix and neither is class/faction gated.
+assert(byItem[103678] and byItem[103678].zone==554)
+assert(byItem[219222] and byItem[219222].zone==554)
+WG.candidates={byItem[103678],byItem[219222]}
+function PlayerHasToy() return false end
+C_Item.GetItemSpell=function() return "Call of the Mists",145430 end
+C_Container.GetContainerNumSlots=function(bag) return bag==0 and 2 or 0 end
+equipped=nil
+items={103678,219222}
+for _,side in ipairs({"Alliance","Horde"}) do
+    faction=side
+    WG:DiscoverTeleports()
+    got=keys()
+    assert(got["i:103678"] and got["i:103678"].zone==554)
+    assert(got["i:219222"] and got["i:219222"].zone==554)
+end
+items={219222}
+WG:DiscoverTeleports()
+assert(not keys()["i:103678"] and keys()["i:219222"],"only show owned variants")
+items={}
+WG:DiscoverTeleports()
+assert(not keys()["i:219222"],"removed artifact must disappear")
+equipped=103678
+WG:DiscoverTeleports()
+assert(keys()["i:103678"],"equipped Retail trinket must be discovered")
+print("Waygate Time-Lost Artifact tests passed")
